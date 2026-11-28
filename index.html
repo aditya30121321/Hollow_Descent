@@ -74,7 +74,7 @@ body,button{font-family:VT323,"DejaVu Sans Mono",Menlo,Consolas,"Courier New",mo
 
 
 
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}.mgrid .btn{min-width:0;width:100%}.mgrid .wide{grid-column:1/-1}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}.mgrid.mm{grid-template-columns:1fr 1fr!important}.mgrid.mm .btn{display:flex;align-items:center;justify-content:center;text-align:center}.mgrid .btn{min-width:0;width:100%}.mgrid .wide{grid-column:1/-1}
 #sk-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;width:min(900px,100%);align-items:start}
 #sk-body .spgrid{width:100%}#sk-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}#sk-side .btn{width:100%}
 #sk-info{width:100%;border:2px solid var(--line);padding:10px 12px;text-align:left;background:var(--panel)}
@@ -153,7 +153,7 @@ h1{font-size:24px;letter-spacing:4px;background:linear-gradient(#ffe9a8,#d8a24a 
   <div id="ov-menu" class="ov">
    <div class="big">HOLLOW<br>DESCENT</div>
    <div class="dim" id="m-stats"></div>
-   <div class="mgrid">
+   <div class="mgrid mm">
     <button class="btn wide" id="b-cont">Continue</button>
     <button class="btn wide" id="b-new">New Descent</button>
     <button class="btn" id="b-lo">Spells</button>
@@ -200,9 +200,8 @@ h1{font-size:24px;letter-spacing:4px;background:linear-gradient(#ffe9a8,#d8a24a 
   </div>
 
   <div id="ov-story" class="ov hide"><div id="st-art" style="font-size:72px;line-height:1"></div><h2 id="st-t"></h2><div class="rb" id="st-x" style="min-height:110px;font-size:22px"></div><div class="mgrid" style="grid-template-columns:1fr 1fr;width:min(360px,100%)"><button class="btn" id="st-skip">Skip</button><button class="btn" id="st-next">Next</button></div></div>
-  <div id="ov-speed" class="ov hide"><h2>Speedrun</h2><div class="dim" style="max-width:460px">Race down to floor 10. Your time and floor go on the global leaderboard. Speedruns ignore Forge upgrades and timing pauses in menus.</div><input id="sp-name" maxlength="14" placeholder="Your name" style="font:inherit;padding:4px 8px;background:#14110f;color:var(--ink);border:2px solid var(--line)"><button class="btn" id="sp-go">Start Speedrun</button><h3>Leaderboard</h3><div class="rb" id="sp-lb">Loading...</div><button class="btn" data-back>Back</button></div>
-  <div id="ov-first" class="ov hide"><h2>Welcome, Descender</h2><div class="dim" style="max-width:420px">New here? A short guide covers controls, spells, combos and rebirth.</div><div class="mgrid" style="width:min(380px,100%);grid-template-columns:1fr"><button class="btn" id="f-read">Play the Story (recommended)</button><button class="btn" id="f-skip">Skip</button></div></div>
 
+  <div id="ov-speed" class="ov hide"><h2>Speedrun</h2><div class="dim" style="max-width:460px">Race down to floor 10. Your time and floor go on the leaderboard. Speedruns ignore Forge upgrades.</div><input id="sp-name" maxlength="14" placeholder="Your name" style="font:inherit;padding:4px 8px;background:#14110f;color:var(--ink);border:2px solid var(--line)"><button class="btn" id="sp-go">Start Speedrun</button><h3>Leaderboard</h3><div class="rb" id="sp-lb">Loading...</div><button class="btn" data-back>Back</button></div>
   <div id="ov-party" class="ov hide"><h2>Party Mode</h2>
    <div class="dim" style="max-width:480px">Up to 3 heroes descend together through the same floors, sharing kills and loot, with voice chat that only your party can hear. Each extra player makes the Hollow harder: +35% enemy HP, +15% enemy ATK and +25% more enemies, in return for +25% gold.</div>
    <div id="pt-menu" style="display:flex;flex-direction:column;gap:8px;align-items:center;width:min(380px,100%)">
@@ -231,12 +230,12 @@ h1{font-size:24px;letter-spacing:4px;background:linear-gradient(#ffe9a8,#d8a24a 
   <div id="ov-over" class="ov hide">
    <h2 style="color:var(--red)">You fell</h2>
    <div id="o-stats"></div><div class="dim" id="o-best"></div>
-   <div class="mgrid">
+   <div class="mgrid mm">
     <button class="btn wide" id="b-again">Descend Again</button>
     <button class="btn" id="b-lo2">Spells</button>
     <button class="btn" id="b-fg2">The Forge</button>
     <button class="btn" id="b-sk2">Skins</button>
-    <button class="btn" id="b-rb2" style="grid-column:1/-1">Rebirth</button>
+    <button class="btn" id="b-rb2">Rebirth</button>
    </div>
   </div>
   <div id="ov-ask" class="ov hide"><div class="rb" id="ask-t"></div><div class="mgrid" style="width:min(320px,100%);grid-template-columns:1fr 1fr"><button class="btn" id="ask-y">Yes</button><button class="btn" id="ask-n">No</button></div></div>
@@ -329,7 +328,7 @@ if(!meta.rbRun)meta.rbRun=meta.best;
 meta.perks=Object.assign({hp:0,atk:0,gift:0,disc:0,sight:0,keep:0},meta.perks);
 meta.ups=Object.assign(Object.fromEntries(Object.keys(UPS).map(k=>[k,0])),meta.ups);
 const slots=()=>3+meta.ups.slot;
-const goldMul=()=>(run&&run.hard?2:1)*(P&&P.luckT>0?1.5:1)*(run&&run.mode==='party'?1+.25*Math.max(0,(run.pn||1)-1):1)*(1.5+.1*meta.ups.gold+.1*meta.rebirths+(run&&run.mod==='cursed'?.25:0)+.3*(P&&P.boons?P.boons.scavenger||0:0)),xpMul=()=>(run&&run.hard?2:1)*(1+.1*meta.ups.xp+.1*meta.rebirths);
+const goldMul=()=>(run&&run.hard?2:1)*(P&&P.luckT>0?1.5:1)*(run&&run.mode==='party'&&party&&party.started?1+.25*Math.max(0,Math.min(run.pn||1,partyAlive())-1):1)*(1.5+.1*meta.ups.gold+.1*meta.rebirths+(run&&run.mod==='cursed'?.25:0)+.3*(P&&P.boons?P.boons.scavenger||0:0)),xpMul=()=>(run&&run.hard?2:1)*(1+.1*meta.ups.xp+.1*meta.rebirths);
 const rbOk=d=>meta.rebirths>=(d.rb||0),lockTxt=d=>!rbOk(d)?'Needs Rebirth '+d.rb:'Reach floor '+unl(d);
 const unl=d=>Math.max(1,d.unlock-meta.perks.sight),price=d=>Math.round(d.price*1.6*(1-.1*meta.perks.disc)/5)*5;
 const RB_MIN=10,rbGain=()=>meta.rbRun>=RB_MIN?meta.rbRun-8:0,keepPts=()=>3+2*meta.perks.keep;
@@ -362,7 +361,8 @@ const skinOwned=k=>k==='wizard'||meta.skinsOwned.includes(k)||!!(SKINS[k].rebirt
 if(!SKINS[meta.skin]||!skinOwned(meta.skin))meta.skin='wizard';
 const skinCost=k=>[SKINS[k].gold?SKINS[k].gold+' gold':'',SKINS[k].echo?SKINS[k].echo+' echo'+(SKINS[k].echo>1?'es':''):''].filter(Boolean).join(' + ');
 meta.loadout=meta.loadout.filter(k=>SP[k]&&meta.owned.includes(k)).slice(0,slots());
-const saveMeta=()=>{sv('hd-meta2',meta);const g=$('gd');if(g)g.textContent=meta.bank};
+addEventListener('storage',e=>{if(e.key!=='hd-meta2'||!e.newValue)return;try{const n=JSON.parse(e.newValue);Object.keys(meta).forEach(k=>delete meta[k]);Object.assign(meta,n);const g=$('gd');if(g)g.textContent=meta.bank}catch(x){}});
+const saveMeta=()=>{if(meta.bank<0)meta.bank=0;sv('hd-meta2',meta);const g=$('gd');if(g)g.textContent=meta.bank};
 const cost=k=>Math.round(UPS[k].base*Math.pow(meta.ups[k]+1,1.5)*1.6/5)*5;
 
 // ---------- run state ----------
@@ -476,7 +476,7 @@ function spawnWanderer(){
  for(let i=0;i<40;i++){
   const x=rnd(COLS),y=rnd(ROWS);
   if(!map[y][x]||vis(x,y)||dist({x,y},P)<9||enemies.some(e=>!e.dead&&e.x===x&&e.y===y))continue;
-  enemies.push(mkEnemy(x,y,floor>=7?'wraith':'goblin',true));log('Something stirs in the dark...','#c0503f');return;
+  const w=mkEnemy(x,y,floor>=7?'wraith':'goblin',true);if(pOn())w.id='w'+floor+'_'+turn+'_'+i;enemies.push(w);log('Something stirs in the dark...','#c0503f');return;
  }
 }
 function mkShard(x,y,k){const d=SP[k];return{x,y,type:'frag',spell:k,name:d.name+' Shard',g:d.g,col:d.col,val:0,desc:`Collect ${d.need} to gain one ${d.name} charge (max ${MAXC}).`}}
@@ -519,15 +519,15 @@ function dmgEnemy(e,d,src,crit){
  else if(curEl==='fire'&&e.poison>0){d+=e.pdmg*e.poison;e.poison=0;fl(e.x,e.y,'IGNITE!','#e8602a');log('Combo: Ignition!','#e6d25a')}
  else if(curEl==='elec'&&e.frozen>0){d=Math.round(d*1.4);fl(e.x,e.y,'SHOCK!','#e6d25a');log('Combo: Superconduct!','#e6d25a')}
  e.hp-=d;e.awake=1;fl(e.x,e.y,(crit?'*':'')+d,crit?'#ffd166':'#f2ead8');
- if(e.hp<=0)kill(e);else log(`${src} ${e.name} for ${d} (${e.hp}/${e.maxHp}).`,'#8fb0c0');
+ if(e.hp<=0)kill(e);else{log(`${src} ${e.name} for ${d} (${e.hp}/${e.maxHp}).`,'#8fb0c0');if(!netMute&&pOn()&&e.id!=null)pnet({t:'hit',f:floor,id:e.id,d})}
 }
 function kill(e){
  e.dead=true;e.hp=0;e.g='💀';kills++;
  log(`The ${e.name} dies.`,'#86a65a');
  const vh=2*(P.boons.vampire||0);if(vh&&P.hp<P.maxHp){P.hp=Math.min(P.maxHp,P.hp+vh);fl(P.x,P.y,'+'+vh,'#86a65a')}
+ if(pOn()&&e.id!=null)pnet({t:'kill',f:floor,id:e.id,nm:e.name,w:e.wander?1:0});
  if(e.wander)return;
  fKills++;
- if(party&&party.started&&e.id!=null)pnet({t:'kill',f:floor,id:e.id,nm:e.name});
  combo=turn-lastKill<=3?combo+1:1;lastKill=turn;
  gainXp(Math.max(3,e.maxHp>>1));
  if(Math.random()<.8)addGold((4+floor*3+rnd(floor*2+4))*(e.elite?2:1));
@@ -544,37 +544,51 @@ function playerAttack(e){
 }
 function clear(a,b){const sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);let x=a.x+sx,y=a.y+sy;
  while(x!==b.x||y!==b.y){if(!map[y][x]||enemies.some(o=>!o.dead&&o.x===x&&o.y===y))return false;x+=sx;y+=sy}return true}
-function stepE(e){
- const dx=P.x-e.x,dy=P.y-e.y,sx=Math.sign(dx),sy=Math.sign(dy);
+let curTS=[],netMute=0;
+const pOn=()=>!!(party&&party.started&&run&&run.mode==='party');
+function stepE(e,T){
+ const dx=T.x-e.x,dy=T.y-e.y,sx=Math.sign(dx),sy=Math.sign(dy);
  const c=Math.abs(dx)>=Math.abs(dy)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]];
  for(const[a,b]of c){if(!a&&!b)continue;const x=e.x+a,y=e.y+b;
-  if(x>=0&&x<COLS&&y>=0&&y<ROWS&&map[y][x]&&!(x===P.x&&y===P.y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y)){e.x=x;e.y=y;return}}
+  if(x>=0&&x<COLS&&y>=0&&y<ROWS&&map[y][x]&&!curTS.some(t=>t.x===x&&t.y===y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y)){e.x=x;e.y=y;return}}
 }
-const adj=e=>Math.abs(P.x-e.x)+Math.abs(P.y-e.y)===1;
+const adj=(e,T)=>Math.abs(T.x-e.x)+Math.abs(T.y-e.y)===1;
+// every living hero on this floor is a target (in a party the host runs all enemy AI for everyone)
+function targets(){const t=[];if(!P.dead)t.push({x:P.x,y:P.y,me:1});
+ if(pOn())for(const[id,m]of Object.entries(party.members)){if(id===party.myId||m.dead||m.f!==floor||m.x==null)continue;t.push({x:m.x,y:m.y,id})}
+ return t}
+function hitT(T,e,shot,mult){if(T.me)eHit(e,shot,mult);else if(e.id!=null)pdata(party.conns[T.id],{t:'eh',id:e.id,shot:shot||0,mult:mult||0})}
 function enemyTurn(){
  const aggro=8+Math.min(4,floor>>2);
- for(const e of enemies){
-  if(e.dead||P.dead)continue;
+ curTS=targets();if(!curTS.length)return;
+ netMute=1;
+ try{for(const e of enemies){
+  if(e.dead)continue;
+  if(P.dead&&!pOn())continue;
+  if(e.hp<=0)continue;
   if(e.poison>0){e.poison--;dmgEnemy(e,e.pdmg,'Venom burns');if(e.dead)continue}
   if(e.frozen>0){e.frozen--;e.wind=0;e.casting=null;continue}
-  if(!e.awake){if(Math.hypot(P.x-e.x,P.y-e.y)<=5)e.awake=1;else continue}
+  curTS=targets();if(!curTS.length)break;
+  let T=curTS[0],bd=1e9;for(const t of curTS){const q=dist(e,t);if(q<bd){bd=q;T=t}}
+  if(!e.awake){if(Math.hypot(T.x-e.x,T.y-e.y)<=5)e.awake=1;else continue}
   if(e.slow){e.tick=!e.tick;if(e.tick)continue}
-  if(e.wind&&!adj(e))e.wind=0;
-  const d=dist(e,P);if(d>aggro)continue;
+  if(e.wind&&!adj(e,T))e.wind=0;
+  const d=dist(e,T);if(d>aggro)continue;
   if(e.cast){
-   if(e.casting){const sp=ESP[e.casting];e.casting=null;e.cd=3;if(d<=8)castE(e,sp);continue}
+   if(e.casting){const sp=ESP[e.casting],k=e.casting;e.casting=null;e.cd=3;
+    if(d<=8){if(T.me||sp===ESP.heal)castE(e,sp);else if(e.id!=null)pdata(party.conns[T.id],{t:'ec',id:e.id,k})}continue}
    if(e.cd>0)e.cd--;
-   else if(d<=6&&vis(e.x,e.y)&&Math.random()<.65){
+   else if(d<=6&&(T.me?vis(e.x,e.y):true)&&Math.random()<.65){
     const k=e.cast[rnd(e.cast.length)];
-    if(!(k==='heal'&&!enemies.some(o=>!o.dead&&o!==e&&dist(o,e)<=4&&o.hp<o.maxHp))){e.casting=k;log(`${e.name} begins casting ${ESP[k].name}!`,ESP[k].col);continue}}
+    if(!(k==='heal'&&!enemies.some(o=>!o.dead&&o!==e&&dist(o,e)<=4&&o.hp<o.maxHp))){e.casting=k;if(T.me)log(`${e.name} begins casting ${ESP[k].name}!`,ESP[k].col);continue}}
   }
-  if(adj(e)){
-   if(e.heavy){if(e.wind){e.wind=0;eHit(e,0,1.8)}else{e.wind=1;log(`${e.name} winds up for a heavy blow!`,'#d8a24a')}}
-   else eHit(e);
+  if(adj(e,T)){
+   if(e.heavy){if(e.wind){e.wind=0;hitT(T,e,0,1.8)}else{e.wind=1;if(T.me)log(`${e.name} winds up for a heavy blow!`,'#d8a24a')}}
+   else hitT(T,e);
    continue}
-  if(e.ranged&&d<=5&&(P.x===e.x||P.y===e.y)&&clear(e,P)){eHit(e,1);continue}
-  for(let i=0;i<(e.fast?2:1)&&!P.dead;i++){if(adj(e)){eHit(e);break}stepE(e)}
- }
+  if(e.ranged&&d<=5&&(T.x===e.x||T.y===e.y)&&clear(e,T)){hitT(T,e,1);continue}
+  for(let i=0;i<(e.fast?2:1);i++){if(adj(e,T)){hitT(T,e);break}stepE(e,T)}
+ }}finally{netMute=0}
 }
 function hurt(d,txt){
  if(P.shield>0){const a=Math.min(P.shield,d);P.shield-=a;d-=a;log(`Your ward absorbs ${a}.`,'#7a8fe0')}
@@ -611,8 +625,8 @@ function endTurn(){
  if(P.luckT>0)P.luckT--;
  if(P.sightT>0){P.sightT--;if(!P.sightT){VR-=3;log('Your owl eyes fade.')}}
  if(P.buffT>0){P.buffT--;if(!P.buffT){recalc();log('Your Might fades.')}}
- if(floorTurns>=120&&floorTurns%25===0)spawnWanderer();
- const hs=P.haste>0&&P.haste%2===0;if(P.haste>0)P.haste--;if(!hs)enemyTurn();P.guard=0;ui();draw();saveRun();
+ if(floorTurns>=120&&floorTurns%25===0&&!(pOn()&&party.role==='guest'))spawnWanderer();
+ const hs=P.haste>0&&P.haste%2===0;if(P.haste>0)P.haste--;if(!hs){if(pOn()&&party.role==='guest'){pSendDelta();pSendPos();pnet({t:'act',f:floor})}else{enemyTurn();if(pOn())pSnap()}}P.guard=0;ui();draw();saveRun();
  if(P.pending>0&&!P.dead)openBoon();
 }
 
@@ -937,7 +951,7 @@ function openMenu(){
  if(state==='WAIT')cancelWait();
  if(state==='PLAY'||state==='TARGET'){if(state==='TARGET')cancelT();saveRun()}
  if(state!=='OVER')state='MENU';
- const live=!!(P&&!P.dead&&map.length&&run.nosave),has=!!ld('hd-run3')||live;$('b-cont').classList.toggle('hide',!has||(P&&P.dead));$('b-party').textContent=party?(party.started?'Party (in progress)':'Party (lobby)'):'Party (co-op + voice chat)';
+ const live=!!(P&&!P.dead&&map.length&&run.nosave),has=!!ld('hd-run3')||live;$('b-cont').classList.toggle('hide',!has||(P&&P.dead));$('b-party').textContent=party?(party.started?'Party (live)':'Party (lobby)'):'Party (co-op + voice chat)';
  $('m-stats').textContent=`Bank ${meta.bank} gold  |  Deepest floor ${meta.best}`+(meta.rebirths?`  |  Rebirths ${meta.rebirths}`:'');
  showOv('ov-menu');
 }
@@ -1163,8 +1177,6 @@ function doSwap(i,nk){
 }
 $('b-swap').onclick=()=>{if(state!=='PLAY'||!P||P.dead)return;state='SWAP';swSel=null;renderSw();showOv('ov-swap')};
 $('sw-back').onclick=()=>{state='PLAY';showOv();ui();draw()};
-$('f-read').onclick=()=>startStory(true);
-$('f-skip').onclick=()=>{meta.seenHow=true;saveMeta();openMenu()};
 function buildLegend(){$('lg-mons').innerHTML=Object.values(MON(1)).map(v=>`<span>${v.g} ${v.name.replace('Elder ','')}</span>`).join('')}
 setInterval(()=>{if(!running&&state==='PLAY'&&P&&!document.hidden)draw()},66);
 let modeNext='',stQ=[],stI=0,stDone=null,LB=null,UID=null;const SPEED_FLOORS=10;
@@ -1201,6 +1213,7 @@ function endScenes(){const d=stDone;stDone=null;if(d){d();return}state=P&&!P.dea
 $('st-next').onclick=()=>{if(++stI<stQ.length)showScene();else endScenes()};$('st-skip').onclick=endScenes;
 function storyAt(f){if(CH[f]&&run.mode==='story')playScenes(CH[f])}
 function startStory(first){const go=()=>{meta.seenHow=true;saveMeta();modeNext='story';playScenes(CH[0],()=>newRun())};if(!first&&ld('hd-run3'))ask('Story Mode starts a new descent and abandons your saved run. Continue?',go);else go()}
+
 const LB_URL=''; // optional: your own endpoint (GET returns [{name,floor,ms,done}], POST adds one) for a shared board outside claude.ai
 let LBMODE='local';
 (async()=>{try{if(window.claude){const db=await claude.use('db'),us=await claude.use('user');if(db&&us){LB=db;UID=await us.id();LBMODE='global'}}}catch(e){}if(LBMODE==='local'&&LB_URL)LBMODE='url'})();
@@ -1233,7 +1246,7 @@ let _lt=performance.now();
 setInterval(()=>{const n=performance.now(),dt=Math.min(1000,n-_lt);_lt=n;if(run.mode==='speed'&&P&&!P.dead&&['PLAY','TARGET','CHOICE'].includes(state)){run.el=(run.el||0)+dt;$('tmr').textContent=fmt(run.el)}},200);
 
 // ---------- party mode: PeerJS. Host relays game events; voice is a direct peer-to-peer mesh limited to party members ----------
-const PMAX=3,PPFX='hollowdescent-',RELAY=['pos','take','kill','ready'];
+const PMAX=3,PPFX='hollowdescent-',RELAY=['pos','take','kill','ready','hit','es'];
 const pmx=()=>run&&run.mode==='party'?Math.max(0,(run.pn||1)-1):0;
 const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1285,22 +1298,48 @@ function onMsg(from,m,c){
   if(!nm[p.myId])nm[p.myId]={name:pname(),sk:meta.skin};pmsg('');renderParty();voiceLinks();partyHud();return}
  if(m.t==='start'&&p.role==='guest'){p.seed=m.seed;p.n=m.n;p.started=true;startParty();return}
  if(m.t==='go'&&p.role==='guest'){goDown(m.n);return}
+ if(m.t==='act'&&p.role==='host'){if(P&&m.f===floor)hostTick();return}
+ if(m.t==='esnap'&&p.role==='guest'){if(!P||run.mode!=='party'||m.f!==floor)return;
+  m.l.forEach(r=>{const e=enemies.find(o=>o.id===r.id);if(e){if(e.dead||e.hp<=0&&false)return;const dead=e.dead;Object.assign(e,r);e.dead=dead;e._k=ESK(e)}else if(r.wander){enemies.push(r)}});
+  if(state==='PLAY'){ui();draw()}return}
+ if((m.t==='eh'||m.t==='ec')&&p.role==='guest'){if(!P||P.dead||run.mode!=='party')return;
+  const e=enemies.find(o=>o.id===m.id);if(!e||e.dead)return;
+  if(m.t==='eh')eHit(e,m.shot,m.mult);else if(ESP[m.k])castE(e,ESP[m.k]);
+  if(!P.dead){ui();draw()}return}
  if(!RELAY.includes(m.t))return;
  if(!m.from)m.from=from;
  const mem=p.members[m.from];
- if(m.t==='pos'&&mem){Object.assign(mem,{x:m.x,y:m.y,f:m.f,hp:m.hp,mh:m.mh,sk:m.sk,dead:!!m.d});partyHud();if(p.role==='host'&&m.d)partyCheck();if(state==='PLAY')draw()}
+ if(m.t==='pos'&&mem){const arr=mem.f!==m.f&&m.f===floor;Object.assign(mem,{x:m.x,y:m.y,f:m.f,hp:m.hp,mh:m.mh,sk:m.sk,dead:!!m.d});partyHud();if(p.role==='host'&&m.d)partyCheck();if(p.role==='host'&&arr)pSnap();if(state==='PLAY')draw()}
+ else if(m.t==='hit'&&P&&m.f===floor&&run.mode==='party'){const e=enemies.find(o=>o.id===m.id);if(e&&!e.dead){e.hp=Math.max(1,e.hp-m.d);e.awake=1;fl(e.x,e.y,String(m.d),'#9fb8c4');if(state==='PLAY')draw()}}
+ else if(m.t==='es'&&P&&m.f===floor&&run.mode==='party'){m.l.forEach(r=>{const e=enemies.find(o=>o.id===r[0]);if(e&&!e.dead){e.x=r[1];e.y=r[2];e.frozen=r[3];e.poison=r[4];e.pdmg=r[5];e.awake=r[6];e._k=ESK(e)}});if(p.role==='host'&&state==='PLAY')draw()}
  else if(m.t==='ready'&&mem){mem.ready=!!m.r;partyHud();if(p.role==='host')partyCheck()}
  else if(m.t==='take'&&P&&m.f===floor&&run.mode==='party'){items=items.filter(i=>i.id!==m.id);if(state==='PLAY')draw()}
  else if(m.t==='kill'&&P&&!P.dead&&m.f===floor&&run.mode==='party'){
-  const e=enemies.find(o=>o.id===m.id&&!o.wander);
-  if(e&&!e.dead){e.dead=true;e.hp=0;e.g='💀';fKills++;e.casting=null;log(`${mem?mem.name:'An ally'} slays the ${e.name}.`,'#86a65a');
-   gainXp(Math.max(2,e.maxHp>>2));if(state==='PLAY'){draw();if(P.pending>0)openBoon()}ui()}}
+  const e=enemies.find(o=>o.id===m.id);
+  if(e&&!e.dead){e.dead=true;e.hp=0;e.g='💀';e.casting=null;log(`${mem?mem.name:'An ally'} slays the ${e.name}.`,'#86a65a');
+   if(!e.wander){fKills++;gainXp(Math.max(2,e.maxHp>>2))}if(state==='PLAY'){draw();if(P.pending>0)openBoon()}ui()}}
  if(p.role==='host'&&m.from)Object.entries(p.conns).forEach(([id,cc])=>{if(id!==m.from)pdata(cc,m)});
 }
+const ESK=e=>[e.x,e.y,e.frozen,e.poison,e.pdmg,e.awake?1:0].join();
+function pSendDelta(){const l=[];enemies.forEach(e=>{if(e.dead||e.id==null)return;const k=ESK(e);if(e._k!==k){e._k=k;l.push([e.id,e.x,e.y,e.frozen,e.poison,e.pdmg,e.awake?1:0])}});
+ if(l.length)pnet({t:'es',f:floor,l})}
+function pSnap(){if(!pOn()||party.role!=='host')return;
+ const l=enemies.filter(e=>!e.dead&&e.id!=null).map(e=>{const o=Object.assign({},e);delete o._k;return o});
+ pnet({t:'esnap',f:floor,l});enemies.forEach(e=>{e._k=ESK(e)})}
+function hostTick(){if(!P||!pOn()||party.role!=='host'||P.dead&&!targets().length)return;enemyTurn();pSnap();if(state==='PLAY'){ui();draw()}}
+const partyAlive=()=>party?Object.values(party.members).filter(m=>!m.dead).length:1;
+function partyEnded(why){const live=!!(run&&run.mode==='party'&&P&&!P.dead);leaveParty(true);pmsg(why);
+ if(!live)return;
+ P.dead=true;state='OVER';$('tbar').classList.add('hide');
+ document.querySelector('#ov-over h2').textContent='The party has ended';
+ $('o-stats').innerHTML=`${esc(why)}<br>Floor ${floor} &middot; ${kills} kills &middot; ${runGold} gold earned this run`;
+ $('o-best').textContent=`Gold you earned is kept. Deepest floor ever: ${meta.best}. Bank: ${meta.bank} gold.`;
+ showOv('ov-over');partyHud()}
 function lost(id){const p=party;if(!p)return;
- if(p.role==='guest'){if(id===p.hostId){const live=p.started;leaveParty(true);pmsg('The host left the party.');if(live)log('The host left the party. You continue alone.','#c0503f')}return}
+ if(p.role==='guest'){if(id===p.hostId){if(p.started)partyEnded('The host left, so the descent is over.');else{leaveParty(true);pmsg('The host left the party.')}}return}
  const m=p.members[id];delete p.members[id];delete p.conns[id];dropVoice(id);
- if(m)log(`${m.name} left the party.`,'#c0503f');
+ if(m&&p.started)log(`${m.name} left the party.`,'#c0503f');
+ if(p.started&&partyN()<2){partyEnded('Your party disbanded, so the descent is over.');return}
  pcast();partyCheck();
 }
 // voice: lower peer id calls higher; calls are only answered for current party members
@@ -1343,7 +1382,7 @@ function goWait(){const p=party,me=p.members[p.myId];if(me)me.ready=true;pnet({t
  log('Waiting for your party at the stairs...','#6aa0b8');partyHud();ui();draw();partyCheck()}
 function cancelWait(){if(state!=='WAIT')return;const p=party;if(p){const me=p.members[p.myId];if(me)me.ready=false;pnet({t:'ready',r:0})}
  state='PLAY';$('tbar').classList.add('hide');partyHud();ui();draw()}
-function goDown(n){const p=party;if(!p||!P||P.dead||run.mode!=='party'||state!=='WAIT')return;
+function goDown(n){const p=party;if(!p||!P||P.dead||run.mode!=='party'||(state!=='WAIT'&&state!=='PLAY'&&state!=='CHOICE'))return;if(state==='CHOICE')showOv();
  Object.values(p.members).forEach(m=>{m.ready=false});run.pn=n;state='PLAY';$('tbar').classList.add('hide');doDescend()}
 function partyHud(){const pn=$('party-pn');if(!pn)return;const p=party;pn.classList.toggle('hide',!(p&&p.started));if(!p||!p.started||!P)return;
  $('party-list').innerHTML=Object.entries(p.members).map(([id,m])=>{const me=id===p.myId,f=me?floor:(m.f||1),hp=me?P.hp:m.hp,mh=me?P.maxHp:m.mh,dead=me?P.dead:m.dead,sk=SKINS[m.sk]||SKINS.wizard;
@@ -1365,9 +1404,9 @@ $('pt-host').onclick=()=>partyOpen(true,genCode());
 $('pt-join').onclick=()=>{const c=$('pt-code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){pmsg('Enter the 4-character party code.');return}partyOpen(false,c)};
 $('pt-start').onclick=hostStart;
 $('pt-mic').onclick=toggleMic;$('b-mic').onclick=toggleMic;
-$('pt-leave').onclick=()=>{leaveParty();pmsg('You left the party.')};
+$('pt-leave').onclick=()=>{if(party&&party.started&&run&&run.mode==='party'&&P&&!P.dead)partyEnded('You left the party, so your descent is over.');else{leaveParty();pmsg('You left the party.')}};
 addEventListener('resize',()=>{fit();draw()});
-$('gd').textContent=meta.bank;applySkin();fit();buildLegend();openMenu();if(!meta.seenHow)showOv('ov-first');
+$('gd').textContent=meta.bank;applySkin();fit();buildLegend();openMenu();if(!meta.seenHow)startStory(true);
 if(document.fonts)document.fonts.ready.then(()=>{fit();draw()});
 </script>
 </body>
