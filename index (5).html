@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hollow Descent</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14110f;--panel:#1d1814;--line:#3a3027;--ink:#d9cfbd;--dim:#8a7e6b;--amber:#d8a24a;--red:#c0503f;--green:#86a65a;--blue:#6aa0b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.2 'VT323',monospace;overflow:hidden;touch-action:none}
+#app{display:grid;height:100vh;height:100dvh;max-width:1200px;margin:0 auto;padding:8px;gap:8px;grid-template-columns:290px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"h h" "s m"}
+header{grid-area:h;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--line);padding:2px 4px 8px}
+h1{margin:0;font-size:30px;letter-spacing:3px;font-weight:400;color:var(--amber)}
+.hud{display:flex;gap:16px;align-items:center;color:var(--dim)}.hud b{color:var(--ink);font-weight:400}
+#side{grid-area:s;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0}
+main{grid-area:m;display:flex;flex-direction:column;gap:8px;min-height:0}
+.pn{background:var(--panel);border:2px solid var(--line);padding:8px}
+.pn h2{margin:0 0 6px;font-size:20px;font-weight:400;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:3px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}.row>span:first-child{flex:none}.row>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.bar{height:12px;background:#0d0b09;border:1px solid var(--line);margin:3px 0 8px}.bar i{display:block;height:100%;background:var(--green);transition:width .2s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.grid2 div{display:flex;justify-content:space-between}
+.dim{color:var(--dim)}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b0907;border:2px solid var(--line)}
+canvas{image-rendering:pixelated;display:block}
+#logbox{height:130px;padding:6px 8px;display:flex;flex-direction:column}
+#log{flex:1;overflow-y:auto;font-size:19px}
+.btn{background:#2a231c;color:var(--ink);border:2px solid var(--line);padding:6px 14px;font:inherit;cursor:pointer;min-width:200px}
+.btn:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-width:0;padding:2px 10px}
+.ov{position:absolute;inset:0;background:rgba(14,11,9,.97);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:14px;overflow:auto;z-index:5;text-align:center}
+.hide{display:none!important}
+.ov h2{margin:0;font-size:36px;font-weight:400;color:var(--amber);letter-spacing:2px}
+.big{font-size:60px;line-height:.9;letter-spacing:6px;color:var(--amber);margin-bottom:10px}
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(560px,100%)}
+.card{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--line);padding:6px 10px;cursor:pointer;background:var(--panel)}
+.card.on{border-color:var(--amber)}.card.lock{opacity:.45;cursor:default}
+.gl{font-size:34px;width:40px;flex:none;line-height:1;text-align:center}.card>div{min-width:0}
+#lo-info{width:min(560px,100%);min-height:70px;border:2px solid var(--line);padding:8px;text-align:left;background:var(--panel)}
+.up{display:flex;justify-content:space-between;align-items:center;gap:10px;border:2px solid var(--line);padding:6px 10px;width:min(560px,100%);text-align:left;background:var(--panel)}
+.up .btn{min-width:90px}
+.slot{display:grid;grid-template-columns:16px 28px minmax(0,1fr) auto;column-gap:6px;row-gap:0;align-items:center;line-height:1.15;border:2px solid var(--line);padding:3px 6px;margin-bottom:4px;cursor:pointer}
+.slot.rdy{border-color:#6b5a3a}.slot.sel{border-color:var(--amber);background:#2a231c}.slot.no{opacity:.6}
+.slot>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot>span:nth-child(2){text-align:center}.slot .c{text-align:right}.slot .p{grid-column:3/-1;font-size:14px;letter-spacing:2px;line-height:1}
+#tt{position:fixed;z-index:50;pointer-events:none;background:#0f0c0a;border:2px solid var(--amber);padding:6px 9px;max-width:260px;font-size:18px}
+#tbar{position:absolute;top:6px;left:6px;right:6px;border:2px solid var(--amber);background:rgba(14,11,9,.92);padding:4px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:4}
+#pad{display:none;grid-template-columns:repeat(3,1fr);gap:6px}
+#pad div{background:#2a231c;border:2px solid var(--line);padding:10px 0;text-align:center;font-size:24px;user-select:none;cursor:pointer}
+@media(max-width:767px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h" "m" "s"}header,main,#side{min-width:0}.gw{display:none}.hud{gap:6px;white-space:nowrap;font-size:16px}.hud .btn{min-width:0}h1{font-size:17px!important;letter-spacing:1px;white-space:nowrap}header{gap:6px}.ov h2{font-size:28px}.big{font-size:44px}.spgrid{grid-template-columns:1fr}
+#side{max-height:36vh}#pad{display:grid}#logbox{height:90px}h1{font-size:24px}
+}
+summary{cursor:pointer;color:var(--dim)}#hint:empty{display:none}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;font-size:16px;margin-top:6px}.lg span{white-space:nowrap;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis}.lg span.note{white-space:normal;grid-column:1/-1;font-size:15px}
+body,button{font-family:VT323,"DejaVu Sans Mono",Menlo,Consolas,"Courier New",monospace,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"}
+
+.ov h3{margin:6px 0 0;font-size:22px;font-weight:400;color:var(--dim);letter-spacing:2px}
+
+
+
+
+.card.sel{outline:2px solid var(--ink);outline-offset:1px}
+#lo-info{width:min(560px,100%);min-height:210px;border:2px solid var(--line);padding:10px 12px;text-align:left;background:var(--panel);color:var(--ink)}
+#lo-info .lh{display:flex;gap:10px;align-items:center;font-size:24px;margin-bottom:6px}
+#lo-info .ld{font-size:19px;line-height:1.25;margin-bottom:6px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:18px;margin:6px 0}.facts span{color:var(--dim)}.facts b{font-weight:400;text-align:left}
+#lo-info .sm{font-size:16px}.why{color:var(--amber);font-size:18px;margin-top:6px;min-height:22px}
+.rb{width:min(560px,100%);text-align:left;background:var(--panel);border:2px solid var(--line);padding:10px 12px}
+.rb .ld{font-size:20px;line-height:1.3;margin-top:6px}
+#lo-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;width:min(900px,100%);align-items:start}
+#lo-body .spgrid{width:100%}#lo-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}#lo-side #lo-info{width:100%;min-height:0}#lo-side .btn{width:100%}
+@media(max-width:767px){#lo-body{grid-template-columns:minmax(0,1fr)}#lo-side{order:-1;position:static}}
+
+
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}.mgrid.mm{grid-template-columns:1fr 1fr!important}.mgrid.mm .btn{display:flex;align-items:center;justify-content:center;text-align:center}.mgrid .btn{min-width:0;width:100%}.mgrid .wide{grid-column:1/-1}
+#sk-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;width:min(900px,100%);align-items:start}
+#sk-body .spgrid{width:100%}#sk-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:0}#sk-side .btn{width:100%}
+#sk-info{width:100%;border:2px solid var(--line);padding:10px 12px;text-align:left;background:var(--panel)}
+#sk-info .lh{display:flex;gap:10px;align-items:center;font-size:24px;margin-bottom:6px}#sk-info .ld{font-size:19px;line-height:1.25;margin-bottom:6px}
+@media(max-width:767px){#sk-body{grid-template-columns:minmax(0,1fr)}#sk-side{order:-1;position:static}}
+.bn{cursor:help;margin-right:4px;font-size:20px}
+
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 50% 0,#241c15,#100d0b 70%);padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#app{height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+.pn{background:linear-gradient(#221c16,#1a1511);box-shadow:inset 0 0 0 1px rgba(255,255,255,.03),0 2px 8px rgba(0,0,0,.45)}
+.btn{background:linear-gradient(#34291f,#251e17);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.btn:hover:not(:disabled){box-shadow:0 0 10px rgba(216,162,74,.35)}
+.bar i{background-image:linear-gradient(rgba(255,255,255,.22),rgba(0,0,0,.15))}
+canvas{image-rendering:auto}#stage{box-shadow:inset 0 0 30px #000}
+h1,.big{text-shadow:0 0 14px rgba(216,162,74,.5)}.big{font-size:46px}
+.mgrid{grid-template-columns:repeat(3,1fr);width:min(460px,100%);gap:6px}.mgrid .btn{padding:4px 6px}
+.bn{display:inline-block;border:1px solid var(--line);background:#2a231c;padding:0 5px;margin:0 4px 4px 0}.bn em{font-style:normal;margin-left:4px;font-size:16px}
+.lg details{grid-column:1/-1}.lg summary{color:var(--ink)}
+@media(max-width:1024px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h" "m" "s"}
+#side{max-height:36vh;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px}
+#side>details,#hint,.gw,.bn em,.eq,#logbox .dim{display:none!important}
+#pad{display:grid;grid-column:1/-1}#logbox{height:64px;padding:3px 8px}.mgrid{grid-template-columns:repeat(3,1fr)}h1{font-size:22px}
+}
+@media(max-width:600px){.mgrid{grid-template-columns:1fr 1fr}.mgrid .btn{font-size:18px}.big{font-size:38px}}
+
+h1,.big,.ov h2{font-family:Cinzel,VT323,serif;font-weight:900}
+h1{font-size:24px;letter-spacing:4px;background:linear-gradient(#ffe9a8,#d8a24a 55%,#8a5a1e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(216,162,74,.45))}
+.big{font-size:40px;letter-spacing:5px;line-height:1.05;background:linear-gradient(#fff3c8,#d8a24a 50%,#7a4a16);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(216,162,74,.5));animation:flt 4s ease-in-out infinite}
+.ov h2{font-size:28px;letter-spacing:3px}
+@keyframes flt{50%{transform:translateY(-4px)}}@keyframes ovin{from{opacity:0;transform:scale(.97)}}
+.ov{background:radial-gradient(ellipse at 50% 30%,rgba(40,30,20,.97),rgba(10,8,6,.98) 75%)}.ov:not(.hide){animation:ovin .25s ease-out}
+.btn,.card,.slot,.up{transition:border-color .15s,box-shadow .15s,transform .12s,background .15s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}.btn:active:not(:disabled){transform:translateY(1px)}
+.card:not(.lock):hover{border-color:var(--amber);transform:translateY(-2px);box-shadow:0 4px 14px rgba(216,162,74,.2)}
+.card.on{box-shadow:0 0 12px rgba(216,162,74,.35),inset 0 0 14px rgba(216,162,74,.08)}
+.slot.rdy{box-shadow:0 0 8px rgba(216,162,74,.25);background:linear-gradient(90deg,#2a231c,#1d1814)}
+.pn h2{color:var(--amber);letter-spacing:2px;border-image:linear-gradient(90deg,var(--amber),transparent) 1}
+.pn{border-color:#4a3c2e;border-radius:3px}.btn,.card,.up,.rb,#stage{border-radius:3px}
+#stage{border-color:#5a4632;box-shadow:inset 0 0 40px #000,0 0 22px rgba(216,162,74,.12)}
+.bar{height:14px;border-radius:2px}.bar i{box-shadow:0 0 8px currentColor}
+#log div{animation:ovin .3s}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#4a3c2e;border-radius:4px}::-webkit-scrollbar-track{background:#14110f}
+@media(max-width:600px){.big{font-size:30px}h1{font-size:17px}}
+#toast{position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(40,12,10,.94);border:2px solid var(--red);color:#ffd9d2;padding:6px 14px;font-size:22px;text-align:center;pointer-events:none;max-width:90%}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>HOLLOW DESCENT</h1>
+ <div class="hud"><span id="tmr" style="color:var(--amber)"></span><span class="gw" id="modn" style="color:var(--blue)"></span><span>Floor <b id="fl">1</b></span><span>Bank <b id="gd" style="color:var(--amber)">0</b><span class="gw"> gold</span></span><button class="btn sm" id="b-menu">Menu</button></div></header>
+
+<aside id="side">
+ <div class="pn"><h2>Hero</h2>
+  <div class="row"><span>HP</span><span id="hp-t"></span></div><div class="bar"><i id="hp-b"></i></div>
+  <div class="grid2"><div><span>Level</span><b id="lv"></b></div><div><span>XP</span><b id="xp"></b></div><div><span>ATK</span><b id="atk" style="color:var(--red)"></b></div><div><span>DEF</span><b id="def" style="color:var(--blue)"></b></div></div>
+  <div style="margin-top:8px;font-size:18px">
+   <div class="row eq"><span class="dim">Weapon</span><span id="eq-w"></span></div>
+   <div class="row eq"><span class="dim">Armor</span><span id="eq-a"></span></div>
+   <div class="row" id="pot-row" style="cursor:pointer"><span class="dim">Potions [H/J]</span><span id="pots" style="color:var(--green)"></span></div>
+   <div class="row" id="guard-row" style="cursor:pointer"><span class="dim">Guard [G]</span><span>brace</span></div>
+   <div id="boons" style="font-size:17px;margin-top:4px"></div>
+  </div></div>
+ <div class="pn hide" id="party-pn"><h2 style="display:flex;justify-content:space-between;align-items:center">Party <button class="btn sm" id="b-mic">Mic</button></h2><div id="party-list" style="font-size:18px"></div></div>
+ <div class="pn"><h2 style="display:flex;justify-content:space-between;align-items:center">Spells <button class="btn sm" id="b-swap">Swap</button></h2><div id="slots"></div></div>
+ <details class="pn" open><summary>Legend</summary><div class="lg"><span id="lg-you">🧙 You</span><span>🧪 Potion</span><span>🗡️ Weapon</span><span>🛡️ Armor</span><span>💰 Gold</span><span>🪜 Stairs</span><span>⚠️ Spike trap</span><span>❗ Heavy blow</span><span>💀 Corpse or fallen ally</span><span class="note dim">Glowing spell emoji = shard. Gold ring = Elite. A spell icon over a monster means it is casting: kill it, freeze it or get out of range.</span><details><summary>Monsters</summary><div class="lg" id="lg-mons"></div></details></div></details>
+ <div class="pn dim" id="hint" style="font-size:17px"></div>
+ <div id="pad"><div></div><div id="p-u">^</div><div></div><div id="p-l">&lt;</div><div id="p-w">.</div><div id="p-r">&gt;</div><div></div><div id="p-d">v</div><div></div></div>
+</aside>
+
+<main>
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="tbar" class="hide"><span id="tname"></span><button class="btn sm hide" id="b-spec">Next ally</button><button class="btn sm" id="b-cancel">Cancel</button></div><div id="toast" class="hide"></div>
+
+  <div id="ov-menu" class="ov">
+   <div class="big">HOLLOW<br>DESCENT</div>
+   <div class="dim" id="m-stats"></div>
+   <div class="mgrid mm">
+    <button class="btn wide" id="b-cont">Continue</button>
+    <button class="btn wide" id="b-new">New Descent</button>
+    <button class="btn" id="b-lo">Spells</button>
+    <button class="btn" id="b-fg">The Forge</button>
+    <button class="btn" id="b-sk">Skins</button>
+    <button class="btn" id="b-rb">Rebirth</button>
+    <button class="btn" id="b-how">How to Play</button><button class="btn" id="b-speed">Speedrun</button>
+    <button class="btn wide" id="b-party">Party (co-op + voice chat)</button>
+   </div>
+  </div>
+
+  <div id="ov-lo" class="ov hide">
+   <h2>Spell Loadout</h2><div class="dim" style="max-width:540px">Buy spells with banked gold once you reach their floor. Some also need a rebirth. <span id="lo-count"></span></div><div id="lo-lock" class="hide" style="color:var(--red)">Locked during a descent. Use the Swap button in the game's Spells panel instead.</div>
+   <div id="lo-body"><div class="spgrid" id="lo-grid"></div><div id="lo-side"><div id="lo-info"></div><button class="btn" id="lo-act"></button></div></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-fg" class="ov hide">
+   <h2>The Forge</h2><div>Bank: <b id="fg-bank" style="color:var(--amber);font-weight:400"></b> gold</div>
+   <div class="dim" style="max-width:520px">Every coin you pick up is banked right away. Spend it here on permanent upgrades that carry into every future descent. Spells are bought on the Spell Loadout screen.</div>
+   <div id="fg-list" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center"></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-skin" class="ov hide">
+   <h2>Skins</h2><div class="dim" style="max-width:540px">Cosmetic only. Unlock skins by rebirthing, or buy them with gold and echoes. <span id="sk-count"></span></div>
+   <div id="sk-body"><div class="spgrid" id="sk-grid"></div><div id="sk-side"><div id="sk-info"></div><button class="btn" id="sk-act"></button></div></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-boon" class="ov hide">
+   <h2>Level Up!</h2><div class="dim" id="boon-sub"></div>
+   <div id="boon-list" style="display:flex;flex-direction:column;gap:8px;width:100%;align-items:center"></div>
+  </div>
+
+  <div id="ov-rb" class="ov hide">
+   <h2>Rebirth</h2>
+   <div class="rb" id="rb-sum"></div>
+   <button class="btn" id="b-rebirth">Be Reborn</button>
+   <h3>Keep Forge levels <span id="rb-kp"></span></h3><div id="rb-keep" style="display:flex;flex-direction:column;gap:6px;width:min(520px,100%)"></div>
+   <h3>Echo Perks <span id="rb-ech"></span></h3>
+   <div id="rb-list" style="display:flex;flex-direction:column;gap:6px;width:100%;align-items:center"></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-how" class="ov hide"><h2>How to Play</h2><div id="how-body" style="width:min(640px,100%);display:flex;flex-direction:column;gap:8px"></div><button class="btn" data-back>Back</button></div>
+
+  <div id="ov-speed" class="ov hide"><h2>Speedrun</h2><div class="dim" style="max-width:460px">Race down to floor 10. Your time and floor go on the leaderboard. Speedruns ignore Forge upgrades.</div><input id="sp-name" maxlength="14" placeholder="Your name" style="font:inherit;padding:4px 8px;background:#14110f;color:var(--ink);border:2px solid var(--line)"><button class="btn" id="sp-go">Start Speedrun</button><h3>Leaderboard</h3><div class="rb" id="sp-lb">Loading...</div><button class="btn" data-back>Back</button></div>
+  <div id="ov-party" class="ov hide"><h2>Party Mode</h2>
+   <div class="dim" style="max-width:480px">Up to 3 heroes descend together through the same floors, sharing kills and loot, with voice chat that only your party can hear. Each extra player makes the Hollow a little harder: +25% enemy HP, +8% enemy ATK and +20% more enemies, in return for +25% gold and a share of every ally's kills. If a hero falls, an ally can stand on them and spend moves to revive them (R or Space).</div>
+   <div id="pt-menu" style="display:flex;flex-direction:column;gap:8px;align-items:center;width:min(380px,100%)">
+    <input id="pt-name" maxlength="14" placeholder="Your name" style="font:inherit;padding:4px 8px;background:#14110f;color:var(--ink);border:2px solid var(--line);width:100%">
+    <button class="btn" id="pt-host" style="width:100%">Create Party</button>
+    <div class="dim">or join a friend</div>
+    <div style="display:flex;gap:6px;width:100%"><input id="pt-code" maxlength="4" placeholder="CODE" style="font:inherit;text-transform:uppercase;padding:4px 8px;background:#14110f;color:var(--ink);border:2px solid var(--line);flex:1;min-width:0"><button class="btn" id="pt-join" style="min-width:110px">Join</button></div>
+   </div>
+   <div id="pt-lobby" class="hide" style="flex-direction:column;gap:8px;align-items:center;width:min(420px,100%)">
+    <div class="rb" style="width:100%;text-align:center">Party code<br><b id="pt-show" style="font-size:44px;letter-spacing:8px;color:var(--amber);font-weight:400"></b></div>
+    <div class="rb" id="pt-list" style="width:100%"></div>
+    <div class="dim" id="pt-diff"></div>
+    <button class="btn" id="pt-mic" style="width:100%"></button>
+    <button class="btn" id="pt-start" style="width:100%">Start Descent</button>
+    <button class="btn" id="pt-leave" style="width:100%">Leave Party</button>
+   </div>
+   <div class="dim" id="pt-msg" style="max-width:460px;color:var(--amber)"></div>
+   <button class="btn" data-back>Back</button>
+  </div>
+
+  <div id="ov-prep" class="ov hide"><h2>Prepare to Descend</h2><div class="dim" id="pp-run"></div><div class="rb" id="pp-sum"></div><label class="rb" style="display:flex;gap:8px;align-items:center;cursor:pointer;width:min(460px,100%)"><input type="checkbox" id="pp-hard"> Hard Mode: tougher enemies, double gold and XP</label>
+   <div class="mgrid"><button class="btn" id="pp-lo">Spells</button><button class="btn" id="pp-sk">Skins</button><button class="btn" id="pp-fg">Forge</button><button class="btn wide" id="pp-go">Begin Descent</button><button class="btn wide" data-back>Back</button></div></div>
+
+  <div id="ov-swap" class="ov hide"><h2>Swap Spells</h2><div class="dim" style="max-width:480px" id="sw-sub"></div><div class="spgrid" id="sw-slots"></div><h3>Learned spells</h3><div class="spgrid" id="sw-own"></div><button class="btn" id="sw-back">Back to Game</button></div>
+
+  <div id="ov-over" class="ov hide">
+   <h2 style="color:var(--red)">You fell</h2>
+   <div id="o-stats"></div><div class="dim" id="o-best"></div>
+   <div class="mgrid mm">
+    <button class="btn wide" id="b-again">Descend Again</button>
+    <button class="btn" id="b-lo2">Spells</button>
+    <button class="btn" id="b-fg2">The Forge</button>
+    <button class="btn" id="b-sk2">Skins</button>
+    <button class="btn" id="b-rb2">Rebirth</button>
+   </div>
+  </div>
+  <div id="ov-ask" class="ov hide"><div class="rb" id="ask-t"></div><div class="mgrid" style="width:min(320px,100%);grid-template-columns:1fr 1fr"><button class="btn" id="ask-y">Yes</button><button class="btn" id="ask-n">No</button></div></div>
+ </div>
+ <div class="pn" id="logbox"><div class="dim" style="font-size:15px;border-bottom:1px solid var(--line);margin-bottom:3px">LOG</div><div id="log"></div></div>
+</main>
+</div>
+<div id="tt" class="hide"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const COLS=40,ROWS=30,T=40,VW=15,VH=11,MAXC=3;let VR=7;
+cv.width=VW*T;cv.height=VH*T;
+const rnd=n=>Math.floor(Math.random()*n);
+const PB={hp:.25,atk:.08,cnt:.2,gold:.25},pct=x=>Math.round(x*100); // party balance per extra hero
+const REVHP=.4,revCost=()=>2+Math.ceil(floor/4); // revive: HP restored, moves the reviver spends
+const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+
+// ---------- spells (bought with gold after reaching their floor) ----------
+const FC='Fire combo: +50% vs frozen (Steam Burst); detonates venom (Ignition).';
+const SP={
+ frost:{name:'Frost Nova',g:'🧊',col:'#6fb3d0',unlock:4,price:150,need:3,mode:'aoe',range:6,freeze:3,el:'ice',pow:l=>5+l*2,desc:p=>`Freeze a 3x3 area within 6 tiles for 3 turns (bosses 2) and deal ${p} damage. Sets up fire, lightning and Shatter combos.`},
+ root:{name:'Root',g:'🌿',col:'#5fa04a',unlock:5,price:170,need:3,mode:'single',range:6,el:'ice',pow:l=>3+l,desc:p=>`Entangle one visible enemy within 6 tiles for 4 turns (bosses 2) and deal ${p}. Counts as frozen for combos.`},
+ meteor:{name:'Meteor',g:'☄️',col:'#e0703a',unlock:5,price:250,need:3,mode:'aoe',range:6,el:'fire',pow:l=>10+l*3,desc:p=>`Call a meteor on a 3x3 area within 6 tiles for ${p} damage. ${FC}`},
+ fireball:{name:'Fireball',g:'🔥',col:'#e8602a',unlock:6,price:300,need:3,mode:'single',range:7,el:'fire',pow:l=>8+l*3,desc:p=>`Hit one visible enemy within 7 tiles for ${p} and burn it for 3 turns. ${FC}`},
+ chain:{name:'Chain Lightning',g:'\u26A1\uFE0F',col:'#e6d25a',unlock:6,price:350,need:4,mode:'single',range:7,el:'elec',pow:l=>8+l*3,desc:p=>`Strike one visible enemy within 7 tiles for ${p}, then arc to up to 3 more within 3 tiles, losing 25% per jump. Combo: +40% vs frozen.`},
+ venom:{name:'Venom Cloud',g:'🐍',col:'#7fbf3a',unlock:7,price:450,need:4,mode:'aoe',range:6,pow:l=>2+l,desc:p=>`Poison a 3x3 area within 6 tiles for ${p} damage per turn for 4 turns (bosses half). Fire detonates it.`},
+ mend:{name:'Mend',g:'💚',col:'#7fbf6a',unlock:7,price:400,need:4,mode:'self',pow:l=>8+l*3,desc:p=>`Instantly restore ${p} HP.`},
+ blink:{name:'Void Blink',g:'🌀',col:'#9a7fd0',unlock:8,price:500,need:3,mode:'blink',range:7,pow:l=>7+l*2,desc:p=>`Teleport to a tile you have already seen within 7 tiles. Enemies around where you land take ${p} damage.`},
+ culling:{name:"Reaper's Toll",g:'⚰️',col:'#8a7aa8',unlock:8,rb:1,price:900,need:4,mode:'self',pow:l=>3+l,desc:p=>`Every visible enemy within 6 tiles takes ${p}; non-boss enemies below 25% HP die instantly. Needs Rebirth 1.`},
+ smite:{name:'Smite',g:'\u2600\ufe0f',col:'#f2d36a',unlock:9,price:600,need:4,mode:'single',range:6,pow:l=>13+l*4,desc:p=>`Strike one visible enemy within 6 tiles for ${p} damage.`},
+ whirl:{name:'Whirlwind',g:'🌪️',col:'#cfcfcf',unlock:9,price:650,need:4,mode:'self',pow:l=>8+l*3,desc:p=>`Hit every adjacent enemy, diagonals included, for ${p}.`},
+ nova:{name:'Holy Nova',g:'🌟',col:'#f2e08a',unlock:9,price:700,need:4,mode:'self',pow:l=>7+l*2,desc:p=>`Blast every enemy within 2 tiles for ${p} and heal half of that.`},
+ haste:{name:'Haste',g:'💨',col:'#7fd0e0',unlock:10,price:700,need:4,mode:'self',pow:()=>5,desc:()=>`For your next 5 actions, enemies act only on every second action.`},
+ drain:{name:'Soul Drain',g:'🩸',col:'#b0405a',unlock:10,price:800,need:4,mode:'single',range:6,pow:l=>7+l*2,desc:p=>`Hit one visible enemy within 6 tiles for ${p} and heal yourself for half of it.`},
+ aegis:{name:'Aegis',g:'🏰',col:'#8fb0d8',unlock:10,rb:1,price:1000,need:5,mode:'self',pow:l=>12+l*3,desc:p=>`Gain a ${p} shield and freeze adjacent enemies for 1 turn. Needs Rebirth 1.`},
+ stop:{name:'Time Stop',g:'⏳',col:'#4fd0b0',unlock:11,price:1000,need:5,mode:'self',pow:()=>4,desc:()=>`Freeze every enemy within 8 tiles for 4 turns (bosses 2). Counts as frozen for combos.`},
+ gravity:{name:'Gravity Well',g:'🕳️',col:'#7a6ad8',unlock:12,price:900,need:4,mode:'aoe',range:6,pow:l=>3+l,desc:p=>`Pull every enemy within 3 tiles of the target up to 2 tiles toward it and deal ${p} damage.`},
+ inferno:{name:'Inferno',g:'♨️',col:'#f0802a',unlock:12,rb:2,price:1500,need:5,mode:'aoe',range:6,el:'fire',pow:l=>11+l*3,desc:p=>`Blast a 3x3 area within 6 tiles for ${p} and burn for 3 turns. ${FC} Needs Rebirth 2.`},
+ ward:{name:'Ward',g:'🔮',col:'#7a8fe0',unlock:13,price:1300,need:5,mode:'self',pow:l=>7+l*3,desc:p=>`Gain a shield that absorbs the next ${p} damage. Does not stack.`},
+ execute:{name:'Execute',g:'\u2620\ufe0f',col:'#b03030',unlock:14,price:1100,need:4,mode:'single',range:6,pow:l=>5+l*2,desc:p=>`Instantly kill one visible enemy below 30% HP (bosses 15%). Otherwise deal ${p} damage.`},
+ starfall:{name:'Starfall',g:'🌠',col:'#c8d8ff',unlock:14,rb:3,price:2000,need:5,mode:'self',pow:l=>9+l*3,desc:p=>`Stars strike up to 4 random visible enemies within 8 tiles for ${p} each. Needs Rebirth 3.`},
+ quake:{name:'Earthquake',g:'🌋',col:'#a07a4a',unlock:15,price:1800,need:5,mode:'self',pow:l=>5+l*2,desc:p=>`Every enemy within 5 tiles takes ${p} damage and loses a turn.`},
+ shatter:{name:'Shatter',g:'💎',col:'#9fd8f0',unlock:16,price:1400,need:4,mode:'self',pow:l=>10+l*3,desc:p=>`Deal ${p} damage to every frozen enemy within 7 tiles, then thaw them. Pairs with Frost Nova, Root and Time Stop.`}
+};
+const D=(k,l)=>SP[k].desc(SP[k].pow(l));
+const MODS={
+ none:{name:'Quiet Depths',desc:'No special rules.'},
+ cursed:{name:'Cursed Depths',desc:'Enemies +20% HP, gold +25%.'},
+ vein:{name:'Gilded Vein',desc:'Lots of gold on the floors, fewer potions.'},
+ swarm:{name:'The Swarm',desc:'More enemies, but weaker.'},
+ fog:{name:'Deep Fog',desc:'Sight -2, but +20% XP.'},
+ shard:{name:'Shardfall',desc:'Twice as many spell shards on the floors.'},
+ iron:{name:'Ironbound',desc:'Enemies +2 DEF, shards drop more often.'}
+};
+const THEMES=[
+ {n:'Ashen Caves',w:'#3a3228',wf:'#51463a',f1:'#2b251e',f2:'#231e18',a:'#d8a24a'},
+ {n:'Mossy Grotto',w:'#27362a',wf:'#3a5238',f1:'#1f2a20',f2:'#1a231b',a:'#86a65a'},
+ {n:'Frozen Crypt',w:'#2c3744',wf:'#486178',f1:'#212b36',f2:'#1b242e',a:'#6aa0b8'},
+ {n:'Ember Halls',w:'#40281f',wf:'#6a3b28',f1:'#2e1c16',f2:'#27170f',a:'#e0703a'},
+ {n:'Violet Deep',w:'#322a44',wf:'#4e4270',f1:'#251f33',f2:'#1f1a2b',a:'#9a7fd0'}];
+const ESP={
+ fire:{name:'Fireball',g:'🔥',col:'#e8602a',m:1.3},
+ frost:{name:'Frost Bolt',g:'❄️',col:'#6fb3d0',m:1},
+ drain:{name:'Life Drain',g:'🩸',col:'#b0405a',m:1},
+ bolt:{name:'Dark Bolt',g:'⚡',col:'#9a7fd0',m:1.2,pierce:1},
+ heal:{name:'Mending Light',g:'💚',col:'#7fbf6a',m:0}
+};
+const fresh=()=>Object.fromEntries(Object.keys(SP).map(k=>[k,{f:0,c:0}]));
+
+// ---------- meta (persists) ----------
+const UPS={
+ hp:{name:'Vitality',desc:'+4 starting max HP per level',base:100,max:10},
+ atk:{name:'Whetstone',desc:'+1 starting ATK per level',base:160,max:8},
+ def:{name:'Padding',desc:'+1 starting DEF per level',base:160,max:8},
+ pack:{name:'Field Pack',desc:'+1 starting potion per level',base:120,max:3},
+ satchel:{name:'Deep Satchel',desc:'+1 potion carry limit per level (base 3)',base:250,max:3},
+ gold:{name:'Prospector',desc:'+10% gold found per level',base:150,max:10},
+ xp:{name:'Scholar',desc:'+10% XP per level',base:150,max:10},
+ crit:{name:'Keen Eye',desc:'+2% crit chance per level',base:200,max:8},
+ luck:{name:'Shard Magnet',desc:'+4% shard drop chance per level',base:260,max:6},
+ lantern:{name:'Bright Lantern',desc:'+1 sight radius per level (next descent)',base:220,max:4},
+ bounty:{name:'Bounty Hunter',desc:'+20% descent bounty per level',base:200,max:5},
+ slot:{name:'Spell Slot',desc:'+1 loadout slot (3 to 4)',base:600,max:1},
+ revive:{name:'Second Chance',desc:'Once per descent, a killing blow leaves you at 40% HP (next descent)',base:1500,max:1}
+};
+let meta=Object.assign({bank:0,best:1,ups:{},owned:[],loadout:[],rebirths:0,echoes:0,perks:{},skin:'wizard',skinsOwned:[],rbRun:0,seenHow:false},ld('hd-meta2')||{});
+if(!meta.rbRun)meta.rbRun=meta.best;
+meta.perks=Object.assign({hp:0,atk:0,gift:0,disc:0,sight:0,keep:0},meta.perks);
+meta.ups=Object.assign(Object.fromEntries(Object.keys(UPS).map(k=>[k,0])),meta.ups);
+const slots=()=>3+meta.ups.slot;
+const goldMul=()=>(run&&run.hard?2:1)*(P&&P.luckT>0?1.5:1)*(run&&run.mode==='party'&&party&&party.started?1+PB.gold*Math.max(0,Math.min(run.pn||1,partyAlive())-1):1)*(1.5+.1*meta.ups.gold+.1*meta.rebirths+(run&&run.mod==='cursed'?.25:0)+.3*(P&&P.boons?P.boons.scavenger||0:0)),xpMul=()=>(run&&run.hard?2:1)*(1+.1*meta.ups.xp+.1*meta.rebirths);
+const rbOk=d=>meta.rebirths>=(d.rb||0),lockTxt=d=>!rbOk(d)?'Needs Rebirth '+d.rb:'Reach floor '+unl(d);
+const unl=d=>Math.max(1,d.unlock-meta.perks.sight),price=d=>Math.round(d.price*1.6*(1-.1*meta.perks.disc)/5)*5;
+const RB_MIN=10,rbGain=()=>meta.rbRun>=RB_MIN?meta.rbRun-8:0,keepPts=()=>3+2*meta.perks.keep;
+const PERKS={
+ hp:{name:'Ancient Blood',desc:'+3 starting max HP per level',cost:1,max:5},
+ atk:{name:'Sharpened Soul',desc:'+1 starting ATK per level',cost:2,max:5},
+ gift:{name:'Inheritance',desc:'Start each rebirth with +150 gold per level',cost:1,max:5},
+ disc:{name:'Arcane Discount',desc:'-10% spell prices per level',cost:2,max:5},
+ sight:{name:'Foresight',desc:'Spells can be bought 1 floor earlier per level',cost:3,max:2},
+ keep:{name:'Heirloom',desc:'Keep 2 more Forge levels through each rebirth, per level',cost:2,max:5}
+};
+const pcost=k=>PERKS[k].cost*(meta.perks[k]+1);
+const sl=()=>P?P.lvl+2*((P.boons&&P.boons.arcana)||0):1;
+const SKINS={
+ wizard:{name:'Wizard',g:'🧙',ring:'216,162,74'},
+ ninja:{name:'Shadow Ninja',g:'🥷',ring:'150,150,175',gold:500},
+ elf:{name:'Wood Elf',g:'🧝',ring:'127,191,106',gold:1000},
+ vampire:{name:'Vampire',g:'🧛',ring:'192,80,63',rebirth:1},
+ fox:{name:'Trickster Fox',g:'🦊',ring:'224,112,58',echo:3},
+ robot:{name:'Clockwork',g:'🤖',ring:'106,160,184',gold:1700},
+ genie:{name:'Genie',g:'🧞',ring:'154,127,208',rebirth:3},
+ alien:{name:'Visitor',g:'👽',ring:'134,166,90',echo:6},
+ prince:{name:'Hollow Prince',g:'🤴',ring:'230,210,90',gold:2500,echo:5},
+ cat:{name:'Lantern Cat',g:'🐱',ring:'240,190,120',gold:800},
+ owl:{name:'Night Owl',g:'🦉',ring:'170,140,100',echo:4},
+ bear:{name:'Iron Bear',g:'🐻',ring:'160,110,70',gold:1400,echo:2},
+ dragon:{name:'Dragonborn',g:'🐲',ring:'79,208,176',rebirth:5}
+};
+const skinOwned=k=>k==='wizard'||meta.skinsOwned.includes(k)||!!(SKINS[k].rebirth&&meta.rebirths>=SKINS[k].rebirth);
+if(!SKINS[meta.skin]||!skinOwned(meta.skin))meta.skin='wizard';
+const skinCost=k=>[SKINS[k].gold?SKINS[k].gold+' gold':'',SKINS[k].echo?SKINS[k].echo+' echo'+(SKINS[k].echo>1?'es':''):''].filter(Boolean).join(' + ');
+meta.loadout=meta.loadout.filter(k=>SP[k]&&meta.owned.includes(k)).slice(0,slots());
+addEventListener('storage',e=>{if(e.key!=='hd-meta2'||!e.newValue)return;try{const n=JSON.parse(e.newValue);Object.keys(meta).forEach(k=>delete meta[k]);Object.assign(meta,n);const g=$('gd');if(g)g.textContent=meta.bank}catch(x){}});
+const saveMeta=()=>{if(meta.bank<0)meta.bank=0;sv('hd-meta2',meta);const g=$('gd');if(g)g.textContent=meta.bank};
+const cost=k=>Math.round(UPS[k].base*Math.pow(meta.ups[k]+1,1.5)*1.6/5)*5;
+
+// ---------- run state ----------
+let map=[],seen=[],rooms=[],enemies=[],items=[],P=null,floor=1,spells=fresh(),turn=0,steps=0,floorTurns=0,combo=0,lastKill=-9,runGold=0,kills=0,fKills=0,fTotal=1;
+let loadout=meta.loadout.slice();
+let curEl=null,run={th:0,mod:'none'},fromPrep=false,rbKeep={},swSel=null;
+let state='MENU',active=null,tx=0,ty=0,fx=[],floats=[];
+const potCap=()=>3+meta.ups.satchel;
+
+function addGold(n,raw){if(!raw)n=Math.round(n*goldMul());meta.bank+=n;runGold+=n;saveMeta();return n}
+function log(t,c='#b9ae9a'){const l=$('log'),d=document.createElement('div');d.style.color=c;d.textContent='> '+t;l.appendChild(d);while(l.children.length>100)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight}
+
+function newRun(){
+ if(party&&modeNext!=='party')leaveParty();
+ const u=modeNext==='speed'?Object.fromEntries(Object.keys(UPS).map(k=>[k,0])):meta.ups,hpB=2*meta.rebirths+3*meta.perks.hp;loadout=meta.loadout.slice();run={th:rnd(THEMES.length),mod:Object.keys(MODS)[rnd(Object.keys(MODS).length)]};run.hard=!!$('pp-hard').checked&&!modeNext;run.mode=modeNext;run.el=0;if(modeNext)run.mod='none';if(run.mode==='party'){run.th=party.seed%THEMES.length;run.mod=Object.keys(MODS)[(party.seed>>3)%Object.keys(MODS).length];run.pn=party.n;run.nosave=1}modeNext='';fromPrep=false;VR=7+u.lantern-(run.mod==='fog'?2:0);
+ P={x:0,y:0,hp:25+4*u.hp+hpB,maxHp:25+4*u.hp+hpB,bAtk:5+u.atk+meta.perks.atk,bDef:2+u.def,atk:0,def:0,lvl:1,xp:0,next:10,pots:Array(Math.min(u.pack,potCap())).fill(12),eq:{weapon:null,armor:null},dead:false,shield:0,revives:u.revive,boons:{},pending:0,guard:0,haste:0};
+ recalc();P.hp=P.maxHp;
+ boonOpts=[];floor=1;spells=fresh();turn=0;steps=0;combo=0;lastKill=-9;runGold=0;kills=0;
+ $('log').innerHTML='';genFloor();state='PLAY';showOv();
+ log('You step into the Hollow. Find the stairs.','#d8a24a');log(`Descent: ${MODS[run.mod].name}. ${MODS[run.mod].desc}`,'#6aa0b8');if(run.mode==='party')log(`Party of ${run.pn}: foes are tougher (+${pct(PB.hp)*(run.pn-1)}% HP, +${pct(PB.atk)*(run.pn-1)}% ATK, +${pct(PB.cnt)*(run.pn-1)}% more of them) but gold is +${pct(PB.gold)*(run.pn-1)}%. Fallen allies can be revived.`,'#6aa0b8');ui();draw();saveRun();
+}
+function recalc(){P.atk=P.bAtk+(P.eq.weapon?P.eq.weapon.val:0)+(P.buffT>0?4:0);P.def=P.bDef+(P.eq.armor?P.eq.armor.val:0)}
+
+// ---------- save / load run ----------
+function saveRun(){if(!P||P.dead||(run&&run.nosave))return;sv('hd-run3',{map,seen:seen.map(r=>r.join('')),enemies:enemies.filter(e=>!e.dead),items,P,floor,spells,turn,steps,floorTurns,fKills,fTotal,runGold,kills,loadout,vr:VR,run})}
+function loadRun(){
+ const s=ld('hd-run3');if(!s)return false;
+ map=s.map;seen=s.seen.map(r=>r.split('').map(Number));enemies=s.enemies;items=s.items;P=s.P;floor=s.floor;
+ P.shield=P.shield||0;P.revives=P.revives||0;P.boons=P.boons||{};P.pending=P.pending||0;P.guard=0;P.haste=P.haste||0;
+ spells=Object.assign(fresh(),s.spells);turn=s.turn||0;steps=s.steps||0;floorTurns=s.floorTurns||0;fKills=s.fKills||0;fTotal=s.fTotal||1;
+ runGold=s.runGold||0;kills=s.kills||0;combo=0;lastKill=-9;loadout=(s.loadout||meta.loadout).filter(k=>SP[k]);VR=s.vr||7;run=s.run||{th:0,mod:'none'};
+ state='PLAY';showOv();log('Welcome back to the Hollow.','#d8a24a');updateCam();ui();draw();if(P.pending>0)openBoon();return true;
+}
+
+// ---------- generation ----------
+let cam={x:0,y:0};
+// while downed you watch a living ally: camera, sight and lighting follow them
+let specId=null,toastT=0;
+function specList(){return party?Object.entries(party.members).filter(([id,m])=>id!==party.myId&&!m.dead&&m.x!=null&&m.f===floor):[]}
+function specM(){if(!(state==='DOWNED'&&P&&P.dead))return null;const l=specList();if(!l.length)return null;const e=l.find(([id])=>id===specId)||l[0];specId=e[0];return e[1]}
+function VO(){return specM()||P}
+function cycleSpec(d){const l=specList();if(l.length<2)return;const i=l.findIndex(([id])=>id===specId);specId=l[(i+d+l.length)%l.length][0];updateCam();updateSeen();ui();draw()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.add('hide'),5000)}
+function dirTxt(m){const dx=m.x-P.x,dy=m.y-P.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+ const v=Math.abs(dy)*2>=Math.abs(dx)?(dy<0?'north':dy>0?'south':''):'',h=Math.abs(dx)*2>=Math.abs(dy)?(dx<0?'west':dx>0?'east':''):'';
+ return n?`${n} tile${n>1?'s':''} ${v}${v&&h?'-':''}${h}`:'right here'}
+function updateCam(){const o=VO();cam.x=Math.max(0,Math.min(COLS-VW,o.x-(VW>>1)));cam.y=Math.max(0,Math.min(ROWS-VH,o.y-(VH>>1)))}
+function genFloor(){
+ const o=Math.random;if(run.mode==='party'&&party)Math.random=mulb(party.seed+floor*7919);
+ try{genFloor0()}finally{Math.random=o}
+ enemies.forEach((e,i)=>{e.id=i});items.forEach((it,i)=>{if(it.type!=='frag')it.id=i});
+}
+function genFloor0(){
+ map=Array.from({length:ROWS},()=>Array(COLS).fill(0));seen=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+ rooms=[];enemies=[];items=[];
+ const st=['normal','warren','halls'][rnd(3)],max=Math.round((10+Math.min(6,floor))*(st==='warren'?2:st==='halls'?.7:1));
+ for(let i=0;i<max;i++){
+  const w=(st==='halls'?6:st==='warren'?3:4)+rnd(st==='halls'?4:st==='warren'?3:5),h=(st==='halls'?6:st==='warren'?3:4)+rnd(st==='halls'?4:st==='warren'?3:5),x=1+rnd(COLS-w-2),y=1+rnd(ROWS-h-2);
+  const r={x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)};
+  if(rooms.some(q=>r.x-1<q.x+q.w&&r.x+r.w+1>q.x&&r.y-1<q.y+q.h&&r.y+r.h+1>q.y))continue;
+  for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)map[yy][xx]=1;
+  if(rooms.length){const p=rooms[rooms.length-1];
+   if(Math.random()<.5){ch(p.cx,r.cx,p.cy);cvv(p.cy,r.cy,r.cx)}else{cvv(p.cy,r.cy,p.cx);ch(p.cx,r.cx,r.cy)}}
+  rooms.push(r);
+ }
+ P.x=rooms[0].cx;P.y=rooms[0].cy;
+ const e=rooms[rooms.length-1];
+ items.push({x:e.cx,y:e.cy,type:'stairs',name:'Stairs Down',g:'🪜',col:'#d9cfbd',val:0,desc:'Leads deeper. The bounty is paid only if you cleared at least half the floor.'});
+ floorTurns=0;fKills=0;spawnEnemies();spawnItems();updateCam();updateSeen();
+}
+function ch(a,b,y){for(let x=Math.min(a,b);x<=Math.max(a,b);x++)if(!map[y][x])map[y][x]=2}
+function cvv(a,b,x){for(let y=Math.min(a,b);y<=Math.max(a,b);y++)if(!map[y][x])map[y][x]=2}
+const rt=r=>({x:r.x+1+rnd(Math.max(1,r.w-2)),y:r.y+1+rnd(Math.max(1,r.h-2))});
+function pickType(){
+ const pool=['goblin','goblin'];
+ if(floor>=2)pool.push('bat','orc');
+ if(floor>=3)pool.push('archer','archer','orc');
+ if(floor>=4)pool.push('imp');
+ if(floor>=5)pool.push('golem','golem');
+ if(floor>=6)pool.push('shaman');
+ if(floor>=7)pool.push('wraith','wraith');
+ if(floor>=8)pool.push('hound','hound');
+ if(floor>=9)pool.push('reaver');
+ if(floor>=11)pool.push('lich');
+ if(floor>=13)pool.push('horror');
+ if(floor>=8)pool.splice(0,2);
+ return pool[rnd(pool.length)];
+}
+const MON=f=>({
+ goblin:{name:'Cave Goblin',g:'👺',hp:8+f*2,atk:3+f,def:f>>2,desc:'Fast scavenger.'},
+ bat:{name:'Hollow Bat',g:'🦇',hp:5+f*2,atk:2+f,def:0,fast:1,desc:'Fragile, but moves twice per turn.'},
+ archer:{name:'Bone Archer',g:'🏹',hp:7+f*2,atk:4+f,def:0,ranged:1,desc:'Shoots along rows and columns within 5 tiles.'},
+ orc:{name:'Brute Orc',g:'👹',hp:14+f*3,atk:5+f,def:1+Math.floor(f/3),heavy:1,desc:'Winds up for a turn, then hits for 1.8x. Step away or Guard.'},
+ imp:{name:'Fire Imp',g:'😈',hp:8+f*2,atk:3+f,def:0,cast:['fire'],desc:'Casts Fireball. A fire icon shows while it charges.'},
+ golem:{name:'Stone Golem',g:'🗿',hp:26+f*5,atk:4+f,def:3+(f>>1),slow:1,desc:'Moves every other turn. Hard to scratch.'},
+ shaman:{name:'Hollow Shaman',g:'👾',hp:12+f*2,atk:3+f,def:f>>3,cast:['frost','heal'],desc:'Casts Frost Bolt and heals nearby allies. Kill it first.'},
+ wraith:{name:'Wraith',g:'👻',hp:10+f*2,atk:8+Math.floor(f*1.5),def:f/5|0,desc:'Fragile, but hits hard.'},
+ hound:{name:'Grave Hound',g:'🐺',hp:9+f*2,atk:5+f,def:f>>3,fast:1,desc:'Fast and relentless.'},
+ reaver:{name:'Reaver',g:'🐗',hp:18+f*3,atk:7+f,def:2+(f>>2),heavy:1,desc:'Heavy winding hits. Dodge or Guard.'},
+ lich:{name:'Lich',g:'🧟',hp:20+f*3,atk:6+f,def:f>>3,cast:['drain','bolt'],desc:'Casts Life Drain and Dark Bolt (ignores some DEF).'},
+ horror:{name:'Deep Horror',g:'🦑',hp:30+f*5,atk:7+Math.floor(f*1.3),def:2+(f>>2),heavy:1,cast:['bolt'],desc:'Heavy hitter that also casts Dark Bolt.'},
+ boss:{name:'Elder Dragon',g:'🐉',hp:28+f*5,atk:7+f*2,def:2+(f>>1),heavy:1,desc:'Floor boss. Winds up heavy blows. Drops shards and a hoard.',boss:1}
+});
+function mkEnemy(x,y,t,wander){
+ const f=floor,o=Object.assign({},MON(f)[t]),lv=run.mode==='party'?Math.max(1,f):(P?P.lvl:1),m=run.mod;
+ const hm=(1+.05*(lv-1)+.04*Math.max(0,f-3)+(m==='cursed'?.2:0))*(m==='swarm'?.75:1),am=(1+.03*(lv-1)+.02*Math.max(0,f-3))*(m==='swarm'?.85:1);
+ const hd=run.hard?1:0;const pm=pmx();o.hp=Math.round(o.hp*hm*(1+.35*hd)*(1+PB.hp*pm));o.atk=Math.round(o.atk*am*(1+.25*hd)*(1+PB.atk*pm));if(m==='iron')o.def+=2;
+ if(!o.boss&&!wander&&f>=4&&Math.random()<.15){o.elite=1;o.name='Elite '+o.name;o.hp=Math.round(o.hp*1.5);o.atk=Math.round(o.atk*1.25);o.desc+=' Elite: tougher, richer drops.'}
+ return Object.assign(o,{x,y,maxHp:o.hp,dead:false,frozen:0,poison:0,pdmg:0,casting:null,cd:1,wander:wander?1:0,awake:wander?1:0});
+}
+function spawnEnemies(){
+ const n=Math.min(30+6*pmx(),Math.round((6+floor*2)*(run.mod==='swarm'?1.5:1)*(1+PB.cnt*pmx())));let boss=floor%3===0;
+ for(let i=0;i<n;i++){
+  const p=rt(rooms[1+rnd(Math.max(1,rooms.length-1))]);
+  if(!map[p.y][p.x]||enemies.some(e=>e.x===p.x&&e.y===p.y))continue;
+  enemies.push(mkEnemy(p.x,p.y,boss?'boss':pickType()));boss=false;
+ }
+ fTotal=Math.max(1,enemies.filter(e=>!e.boss).length);
+}
+function spawnWanderer(){
+ for(let i=0;i<40;i++){
+  const x=rnd(COLS),y=rnd(ROWS);
+  if(!map[y][x]||vis(x,y)||dist({x,y},P)<9||enemies.some(e=>!e.dead&&e.x===x&&e.y===y))continue;
+  const w=mkEnemy(x,y,floor>=7?'wraith':'goblin',true);if(pOn())w.id='w'+floor+'_'+turn+'_'+i;enemies.push(w);log('Something stirs in the dark...','#c0503f');return;
+ }
+}
+function mkShard(x,y,k){const d=SP[k];return{x,y,type:'frag',spell:k,name:d.name+' Shard',g:d.g,col:d.col,val:0,desc:`Collect ${d.need} to gain one ${d.name} charge (max ${MAXC}).`}}
+const free=(x,y)=>!!(map[y]&&map[y][x])&&!(x===P.x&&y===P.y)&&!items.some(o=>o.x===x&&o.y===y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y);
+const spaced=(x,y)=>!items.some(o=>Math.abs(o.x-x)<=1&&Math.abs(o.y-y)<=1);
+function pickFree(sk){for(let t=0;t<90;t++){const q=rt(rooms[(sk?1:0)+rnd(rooms.length-(sk?1:0))]);if(free(q.x,q.y)&&(t>70||spaced(q.x,q.y)))return q}return null}
+function dropPos(x,y){for(let r=0;r<=4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(free(x+dx,y+dy)&&(r>3||spaced(x+dx,y+dy)))return{x:x+dx,y:y+dy}}return{x,y}}
+function spawnItems(){
+ const n=4+Math.floor(floor*.7);
+ for(let i=0;i<n;i++){
+  const p=pickFree();if(!p)continue;
+  const r=Math.random();
+  if(r<(run.mod==='vein'?.17:.28)){items.push(mkPotion(p.x,p.y))}
+  else if(r<.34){const b=1+((floor+1)>>1)+rnd(2),nm=['Rusty Blade','Iron Sword','Runed Claymore','Soulreaver'][Math.min(3,(floor-1)>>1)];
+   items.push({x:p.x,y:p.y,type:'weapon',name:`${nm} +${b}`,g:'🗡️',col:'#b9c0c8',val:b,desc:`+${b} ATK. Equipped if better than your weapon, otherwise sold for ${b*3} gold.`})}
+  else if(r<.5){const b=1+(floor>>1)+rnd(2),nm=['Leather Jerkin','Chain Vest','Knight Plate','Dragonscale'][Math.min(3,(floor-1)>>1)];
+   items.push({x:p.x,y:p.y,type:'armor',name:`${nm} +${b}`,g:'🛡️',col:'#7f9fb5',val:b,desc:`+${b} DEF. Equipped if better than your armor, otherwise sold for ${b*3} gold.`})}
+  else{const g=12+floor*6+rnd(12);items.push({x:p.x,y:p.y,type:'gold',name:'Gold',g:'💰',col:'#d8a24a',val:g,desc:''})}
+ }
+ const shardF=()=>{if(loadout.length){const n2=(1+Math.min(2,floor>>2))*(run.mod==='shard'?2:1);
+  for(let i=0;i<n2;i++){const p=pickFree();if(p)items.push(mkShard(p.x,p.y,loadout[rnd(loadout.length)]))}}};
+ const trapF=()=>{if(floor>=2)for(let i=0,n3=1+(floor>>1);i<n3;i++){const p=pickFree(1);
+  if(p)items.push({x:p.x,y:p.y,type:'trap',name:'Spike Trap',g:'⚠️',col:'#c0503f',val:0,found:0,desc:'Hurts whoever steps here.'})}};
+ if(run.mode==='party'){trapF();shardF()}else{shardF();trapF()}
+}
+function updateSeen(){const o=VO();
+ for(let y=Math.max(0,o.y-VR);y<=Math.min(ROWS-1,o.y+VR);y++)for(let x=Math.max(0,o.x-VR);x<=Math.min(COLS-1,o.x+VR);x++)
+  if(Math.hypot(x-o.x,y-o.y)<=VR)seen[y][x]=1;
+ items.forEach(i=>{if(i.type==='trap'&&!i.found&&Math.hypot(i.x-o.x,i.y-o.y)<=2)i.found=1});
+}
+const vis=(x,y)=>{const o=VO();return Math.hypot(x-o.x,y-o.y)<=VR};
+
+// ---------- combat ----------
+function gainXp(n){P.xp+=Math.round(n*xpMul()*(run.mod==='fog'?1.2:1));
+ while(P.xp>=P.next){P.xp-=P.next;P.lvl++;P.next=Math.floor(P.next*1.4);P.maxHp+=4;P.hp=Math.min(P.maxHp,P.hp+Math.round(P.maxHp*.3));P.bAtk+=1;if(P.lvl%2===0)P.bDef+=1;P.pending++;recalc();log(`LEVEL UP! Level ${P.lvl}. Healed 30% of your max HP. Pick a boon.`,'#d8a24a')}}
+function freeze(e,n){e.frozen=Math.max(e.frozen,e.boss?Math.ceil(n/2):n)}
+function dmgEnemy(e,d,src,crit){
+ if(e.dead)return;
+ if(curEl==='fire'&&e.frozen>0){d=Math.round(d*1.5);e.frozen=0;fl(e.x,e.y,'STEAM!','#cfe8f0');log('Combo: Steam Burst!','#e6d25a')}
+ else if(curEl==='fire'&&e.poison>0){d+=e.pdmg*e.poison;e.poison=0;fl(e.x,e.y,'IGNITE!','#e8602a');log('Combo: Ignition!','#e6d25a')}
+ else if(curEl==='elec'&&e.frozen>0){d=Math.round(d*1.4);fl(e.x,e.y,'SHOCK!','#e6d25a');log('Combo: Superconduct!','#e6d25a')}
+ e.hp-=d;e.awake=1;fl(e.x,e.y,(crit?'*':'')+d,crit?'#ffd166':'#f2ead8');
+ if(e.hp<=0)kill(e);else{log(`${src} ${e.name} for ${d} (${e.hp}/${e.maxHp}).`,'#8fb0c0');if(!netMute&&pOn()&&e.id!=null)pnet({t:'hit',f:floor,id:e.id,d})}
+}
+function kill(e){
+ e.dead=true;e.hp=0;e.g='💀';kills++;
+ log(`The ${e.name} dies.`,'#86a65a');
+ const vh=2*(P.boons.vampire||0);if(vh&&P.hp<P.maxHp){P.hp=Math.min(P.maxHp,P.hp+vh);fl(P.x,P.y,'+'+vh,'#86a65a')}
+ if(pOn()&&e.id!=null)pnet({t:'kill',f:floor,id:e.id,nm:e.name,w:e.wander?1:0});
+ if(e.wander)return;
+ fKills++;
+ combo=turn-lastKill<=3?combo+1:1;lastKill=turn;
+ gainXp(Math.max(3,e.maxHp>>1));
+ if(Math.random()<.8)addGold((4+floor*3+rnd(floor*2+4))*(e.elite?2:1));
+ if(combo>=2){const g=addGold(Math.min(combo,10)*2);log(`Combo x${combo}! +${g} gold.`,'#d8a24a')}
+ const drops=loadout.length?(e.boss?3:(Math.random()<.25+.04*meta.ups.luck+(e.elite?.2:0)+(run.mod==='iron'?.15:0)?1:0)):0;
+ for(let i=0;i<drops;i++){const q=dropPos(e.x,e.y);items.push(mkShard(q.x,q.y,loadout[rnd(loadout.length)]))}
+ if(drops)log(`Shards drop from the ${e.name}.`,'#d8a24a');
+ if(e.boss){const g=addGold(40+floor*10);log(`The ${e.name}'s hoard: ${g} gold!`,'#d8a24a')}
+}
+function playerAttack(e){
+ const crit=Math.random()<.12+.02*meta.ups.crit+.1*(P.boons.precision||0);
+ let d=Math.max(Math.ceil(P.atk*.25),P.atk-e.def+rnd(3)-1);if(crit)d*=2;
+ dmgEnemy(e,d,crit?'CRIT! You strike':'You hit',crit);
+}
+function clear(a,b){const sx=Math.sign(b.x-a.x),sy=Math.sign(b.y-a.y);let x=a.x+sx,y=a.y+sy;
+ while(x!==b.x||y!==b.y){if(!map[y][x]||enemies.some(o=>!o.dead&&o.x===x&&o.y===y))return false;x+=sx;y+=sy}return true}
+let curTS=[],netMute=0;
+const pOn=()=>!!(party&&party.started&&run&&run.mode==='party');
+function stepE(e,T){
+ const dx=T.x-e.x,dy=T.y-e.y,sx=Math.sign(dx),sy=Math.sign(dy);
+ const c=Math.abs(dx)>=Math.abs(dy)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]];
+ for(const[a,b]of c){if(!a&&!b)continue;const x=e.x+a,y=e.y+b;
+  if(x>=0&&x<COLS&&y>=0&&y<ROWS&&map[y][x]&&!curTS.some(t=>t.x===x&&t.y===y)&&!enemies.some(o=>!o.dead&&o.x===x&&o.y===y)){e.x=x;e.y=y;return}}
+}
+const adj=(e,T)=>Math.abs(T.x-e.x)+Math.abs(T.y-e.y)===1;
+// every living hero on this floor is a target (in a party the host runs all enemy AI for everyone)
+function targets(){const t=[];if(!P.dead)t.push({x:P.x,y:P.y,me:1});
+ if(pOn())for(const[id,m]of Object.entries(party.members)){if(id===party.myId||m.dead||m.f!==floor||m.x==null)continue;t.push({x:m.x,y:m.y,id})}
+ return t}
+function hitT(T,e,shot,mult){if(T.me)eHit(e,shot,mult);else if(e.id!=null)pdata(party.conns[T.id],{t:'eh',id:e.id,shot:shot||0,mult:mult||0})}
+function enemyTurn(){
+ const aggro=8+Math.min(4,floor>>2);
+ curTS=targets();if(!curTS.length)return;
+ netMute=1;
+ try{for(const e of enemies){
+  if(e.dead)continue;
+  if(P.dead&&!pOn())continue;
+  if(e.hp<=0)continue;
+  if(e.poison>0){e.poison--;dmgEnemy(e,e.pdmg,'Venom burns');if(e.dead)continue}
+  if(e.frozen>0){e.frozen--;e.wind=0;e.casting=null;continue}
+  curTS=targets();if(!curTS.length)break;
+  let T=curTS[0],bd=1e9;for(const t of curTS){const q=dist(e,t);if(q<bd){bd=q;T=t}}
+  if(!e.awake){if(Math.hypot(T.x-e.x,T.y-e.y)<=5)e.awake=1;else continue}
+  if(e.slow){e.tick=!e.tick;if(e.tick)continue}
+  if(e.wind&&!adj(e,T))e.wind=0;
+  const d=dist(e,T);if(d>aggro)continue;
+  if(e.cast){
+   if(e.casting){const sp=ESP[e.casting],k=e.casting;e.casting=null;e.cd=3;
+    if(d<=8){if(T.me||sp===ESP.heal)castE(e,sp);else if(e.id!=null)pdata(party.conns[T.id],{t:'ec',id:e.id,k})}continue}
+   if(e.cd>0)e.cd--;
+   else if(d<=6&&(T.me?vis(e.x,e.y):true)&&Math.random()<.65){
+    const k=e.cast[rnd(e.cast.length)];
+    if(!(k==='heal'&&!enemies.some(o=>!o.dead&&o!==e&&dist(o,e)<=4&&o.hp<o.maxHp))){e.casting=k;if(T.me)log(`${e.name} begins casting ${ESP[k].name}!`,ESP[k].col);continue}}
+  }
+  if(adj(e,T)){
+   if(e.heavy){if(e.wind){e.wind=0;hitT(T,e,0,1.8)}else{e.wind=1;if(T.me)log(`${e.name} winds up for a heavy blow!`,'#d8a24a')}}
+   else hitT(T,e);
+   continue}
+  if(e.ranged&&d<=5&&(T.x===e.x||T.y===e.y)&&clear(e,T)){hitT(T,e,1);continue}
+  for(let i=0;i<(e.fast?2:1);i++){if(adj(e,T)){hitT(T,e);break}stepE(e,T)}
+ }}finally{netMute=0}
+}
+function hurt(d,txt){
+ if(P.shield>0){const a=Math.min(P.shield,d);P.shield-=a;d-=a;log(`Your ward absorbs ${a}.`,'#7a8fe0')}
+ if(d>0){P.hp-=d;fl(P.x,P.y,'-'+d,'#ff6b5a');try{cv.animate([{transform:'translate(4px,2px)'},{transform:'translate(-4px,-2px)'},{transform:'none'}],{duration:180});$('stage').animate([{boxShadow:'inset 0 0 70px #c0503f'},{boxShadow:'inset 0 0 40px #000'}],{duration:350})}catch(e){}log(txt(d),'#c0503f')}
+ if(P.hp<=0){
+  if(P.revives>0){P.revives--;P.hp=Math.ceil(P.maxHp*.4);log('Second Chance! You cling to life.','#d8a24a');enemies.forEach(o=>{if(!o.dead&&dist(o,P)<=2)freeze(o,2)})}
+  else{P.hp=0;die()}
+ }
+}
+function eHit(e,shot,mult){
+ let d=Math.max(Math.ceil(e.atk*.3),e.atk-P.def+rnd(3)-1);if(mult)d=Math.round(d*mult);
+ if(P.guard)d=Math.ceil(d/2);
+ hurt(d,x=>`${e.name} ${shot?'shoots you':mult?'smashes you':'hits you'} for ${x}${P.guard?' (guarded)':''}.`);
+ if(P.guard&&!shot&&!P.dead&&!e.dead){const c=Math.max(1,Math.ceil(P.atk*.5)-e.def);dmgEnemy(e,c,'You counter')}
+}
+function castE(e,sp){
+ if(sp===ESP.heal){let n=0;enemies.forEach(o=>{if(!o.dead&&o!==e&&dist(o,e)<=4&&o.hp<o.maxHp){o.hp=Math.min(o.maxHp,o.hp+Math.ceil(o.maxHp*.35));fl(o.x,o.y,'+heal','#7fbf6a');n++}});log(`${e.name} casts ${sp.name}.`,sp.col);return}
+ let d=Math.max(Math.ceil(e.atk*.4),Math.round(e.atk*sp.m)-(sp.pierce?0:P.def>>1)+rnd(3)-1);
+ if(P.guard)d=Math.ceil(d/2);
+ addFx([{x:P.x,y:P.y}],sp.col);
+ hurt(d,x=>`${e.name}'s ${sp.name} hits you for ${x}${P.guard?' (guarded)':''}.`);
+ if(!P.dead&&sp===ESP.drain){const h=Math.ceil(d/2);e.hp=Math.min(e.maxHp,e.hp+h);fl(e.x,e.y,'+'+h,'#b0405a')}
+}
+function die(){
+ if(run.mode==='speed')submitScore(false);
+ P.dead=true;P.rv=null;
+ if(party&&party.started){const me=party.members[party.myId];if(me)me.dead=true;pSendPos()}
+ // in a party with a living ally you are only DOWNED: your body stays and can be revived
+ if(pOn()&&Object.entries(party.members).some(([id,m])=>id!==party.myId&&!m.dead)){
+  state='DOWNED';showOv();
+  $('tname').textContent=`You are down. An ally can stand on you and spend ${revCost()} moves to revive you.`;
+  $('tbar').classList.remove('hide');$('b-cancel').classList.add('hide');specId=null;updateCam();updateSeen();
+  toast('You are down! Watch your allies. They can revive you.');
+  log('You are down! An ally who stands on you and spends moves can revive you.','#c0503f');
+  partyHud();ui();draw();partyCheck();return}
+ fallOut();
+}
+function fallOut(why){
+ document.querySelector('#ov-over h2').textContent='You fell';
+ P.dead=true;state='OVER';$('tbar').classList.add('hide');$('b-spec').classList.add('hide');$('b-cancel').classList.remove('hide');
+ if(!run.nosave){try{localStorage.removeItem('hd-run3')}catch(e){}}
+ $('o-stats').innerHTML=(why?esc(why)+'<br>':'')+`Floor ${floor} &middot; ${kills} kills &middot; ${runGold} gold earned this run`;
+ $('o-best').textContent=`Deepest floor ever: ${meta.best}. Bank: ${meta.bank} gold.`;
+ showOv('ov-over');partyHud();
+}
+function checkDowned(){if(state!=='DOWNED'||!party)return;
+ if(!Object.values(party.members).some(m=>!m.dead))fallOut('The whole party has fallen.')}
+function downedAt(){if(!pOn()||P.dead)return null;
+ for(const[id,m]of Object.entries(party.members))if(id!==party.myId&&m.dead&&m.f===floor&&m.x===P.x&&m.y===P.y)return[id,m];return null}
+function reviveTick(){const d=downedAt();if(!d)return false;
+ const[id,m]=d,need=revCost();
+ if(!P.rv||P.rv.id!==id)P.rv={id,n:0};
+ P.rv.n++;
+ if(P.rv.n>=need){P.rv=null;m.dead=false;m.hp=Math.max(1,Math.ceil((m.mh||10)*REVHP));
+  pnet({t:'rev',to:id,f:floor});log(`You revive ${m.name}!`,'#86a65a');fl(P.x,P.y,'REVIVED','#86a65a');addFx([{x:P.x,y:P.y}],'#86a65a')}
+ else{log(`Reviving ${m.name}... ${P.rv.n}/${need} moves`,'#86a65a');fl(P.x,P.y,P.rv.n+'/'+need,'#86a65a')}
+ endTurn();return true}
+function reviveSelf(by){if(!P||!P.dead||state!=='DOWNED')return;
+ P.dead=false;P.rv=null;P.hp=Math.max(1,Math.ceil(P.maxHp*REVHP));P.shield=Math.max(P.shield||0,4+floor);
+ const me=party&&party.members[party.myId];if(me)me.dead=false;
+ state='PLAY';showOv();$('tbar').classList.add('hide');$('b-spec').classList.add('hide');$('b-cancel').classList.remove('hide');
+ log(`${by} revives you! You rise with ${P.hp} HP and a small ward.`,'#86a65a');fl(P.x,P.y,'REVIVED','#86a65a');
+ updateCam();updateSeen();ui();draw();pSendPos()}
+function endTurn(){
+ turn++;floorTurns++;
+ if(P.regen>0){P.regen--;const h=Math.min(P.maxHp-P.hp,2+(floor>>2));if(h){P.hp+=h;fl(P.x,P.y,'+'+h,'#86a65a')}}
+ if(P.luckT>0)P.luckT--;
+ if(P.sightT>0){P.sightT--;if(!P.sightT){VR-=3;log('Your owl eyes fade.')}}
+ if(P.buffT>0){P.buffT--;if(!P.buffT){recalc();log('Your Might fades.')}}
+ if(floorTurns>=120&&floorTurns%25===0&&!(pOn()&&party.role==='guest'))spawnWanderer();
+ const hs=P.haste>0&&P.haste%2===0;if(P.haste>0)P.haste--;if(!hs){if(pOn()&&party.role==='guest'){pSendDelta();pSendPos();pnet({t:'act',f:floor})}else{enemyTurn();if(pOn())pSnap()}}P.guard=0;ui();draw();saveRun();
+ if(P.pending>0&&!P.dead)openBoon();
+}
+
+// ---------- movement & pickups ----------
+function collectHere(){
+ const here=items.filter(i=>i.x===P.x&&i.y===P.y);
+ for(const it of here){
+  if(it.type==='stairs'){descend();return'stairs'}
+  if(it.type==='potion'&&P.pots.length>=potCap()){
+   if(!it.warned){it.warned=1;log(`Pack full (${potCap()} potions). Drink one to make room.`,'#d8a24a')}
+   continue}
+  items=items.filter(i=>i!==it);
+  if(party&&party.started&&it.id!=null&&it.type!=='trap')pnet({t:'take',f:floor,id:it.id});
+  if(it.type==='trap'){hurt(Math.max(1,4+floor+rnd(3)-(P.def>>1)),d=>`Spike trap! You take ${d} damage.`);if(P.dead)return'dead'}
+  else if(it.type==='gold'){const g=addGold(it.val);log(`Picked up ${g} gold.`,'#d8a24a')}
+  else if(it.type==='potion'){P.pots.push(it.pt||it.val);log(`Stowed ${it.name} (${P.pots.length}/${potCap()}). Press H to drink.`,'#86a65a')}
+  else if(it.type==='frag'){const s=spells[it.spell],d=SP[it.spell];
+   if(!loadout.includes(it.spell)){const g=addGold(5,1);log(`${d.name} is not equipped. Shard sold for ${g} gold.`)}
+   else if(s.c>=MAXC){const g=addGold(5,1);log(`${d.name} is at ${MAXC} charges. Shard sold for ${g} gold.`)}
+   else if(++s.f>=d.need){s.f-=d.need;s.c++;log(`${d.name} charged! (x${s.c})`,d.col)}else log(`${d.name} shard ${s.f}/${d.need}.`)}
+  else{
+   const cur=P.eq[it.type];
+   if(!cur||it.val>cur.val){P.eq[it.type]=it;recalc();
+    if(cur){const g=addGold(cur.val*3,1);log(`Equipped ${it.name}. Sold ${cur.name} for ${g} gold.`,'#86a65a')}else log(`Equipped ${it.name}.`,'#86a65a')}
+   else{const g=addGold(it.val*3,1);log(`Sold ${it.name} (not an upgrade) for ${g} gold.`)}
+  }
+ }
+ return'ok';
+}
+function descend(){
+ if(party&&party.started&&run.mode==='party'&&partyN()>1&&!P.dead){goWait();return}
+ doDescend()}
+function doDescend(){
+ if(run.mode==='speed'&&floor+1>=SPEED_FLOORS){finishSpeed();return}
+ const frac=Math.min(1,fKills/Math.max(1,Math.ceil(fTotal/2)));
+ floor++;
+ const g=P.dead?0:addGold(Math.round(floor*12*frac*(1+.2*meta.ups.bounty)),1);
+ log(P.dead?`Floor ${floor}. Your party carries you down. An ally can still revive you.`:g?`Floor ${floor}. Descent bounty: ${g} gold.`:`Floor ${floor}. No bounty: clear at least half a floor to earn one.`,'#d8a24a');
+ if(floor>meta.rbRun){meta.rbRun=floor;saveMeta()}
+ if(floor>meta.best){meta.best=floor;saveMeta();
+  Object.values(SP).filter(d=>unl(d)===floor&&rbOk(d)).forEach(d=>log(`SPELL AVAILABLE: ${d.name} (${price(d)} gold). Buy it from the Spell Loadout screen.`,'#e6d25a'))}
+ genFloor();ui();draw();saveRun();
+}
+function move(dx,dy){
+ if(state==='WAIT')cancelWait();
+ if(state!=='PLAY'||P.dead)return;
+ const nx=P.x+dx,ny=P.y+dy;
+ if(nx<0||nx>=COLS||ny<0||ny>=ROWS||!map[ny][nx])return;
+ const e=enemies.find(o=>!o.dead&&o.x===nx&&o.y===ny);
+ if(e){playerAttack(e);endTurn();return}
+ P.x=nx;P.y=ny;P.rv=null;updateCam();updateSeen();
+ steps++;if(steps%14===0&&P.hp<P.maxHp)P.hp++;
+ if(collectHere()==='stairs')return;
+ {const dn=downedAt();if(dn)log(`${dn[1].name} is down here. Press R or Space to revive (${revCost()} moves).`,'#86a65a')}
+ endTurn();
+}
+function quaff(sp){
+ if(state!=='PLAY'||P.dead||!P.pots.length)return;
+ let i=P.pots.findIndex(q=>sp?typeof q!=='number':typeof q==='number');
+ if(i<0&&!sp)i=P.pots.findIndex(q=>typeof q!=='number');
+ if(i<0){log(sp?'No special potions.':'No potions.');return}
+ const q=P.pots[i];
+ if(typeof q!=='number'){P.pots.splice(i,1);const t=PT[q];t.fn();log(`You drink ${t.name}: ${t.d}`,'#86a65a');endTurn();return}
+ if(P.hp>=P.maxHp){log('Already at full health.');return}
+ P.pots.splice(i,1);const h=Math.min(P.maxHp-P.hp,q);P.hp+=h;fl(P.x,P.y,'+'+h,'#86a65a');
+ log(`You drink a potion: +${h} HP.`,'#86a65a');endTurn();
+}
+
+function guard(){
+ if(state!=='PLAY'||P.dead)return;
+ P.guard=1;log('You brace behind your guard.','#6aa0b8');endTurn();
+}
+$('guard-row').onclick=guard;
+$('guard-row').onmousemove=e=>tip(e,'Guard [G]','Skip a turn. Damage this turn is halved and melee attackers take a counter-hit for half your ATK.');
+$('guard-row').onmouseleave=hideTip;
+
+// ---------- boons ----------
+const BOONS={
+ might:{g:'🗡️',name:'Might',desc:'+2 ATK.',fn:()=>{P.bAtk+=2}},
+ bulwark:{g:'🛡️',name:'Bulwark',desc:'+2 DEF.',fn:()=>{P.bDef+=2}},
+ vigor:{g:'❤️',name:'Vigor',desc:'+8 max HP and heal 8.',fn:()=>{P.maxHp+=8;P.hp=Math.min(P.maxHp,P.hp+8)}},
+ precision:{g:'🎯',name:'Precision',desc:'+10% crit chance.',fn:()=>{}},
+ arcana:{g:'✨',name:'Arcana',desc:'Your spells act as if you were 2 levels higher.',fn:()=>{}},
+ scavenger:{g:'💰',name:'Scavenger',desc:'+30% gold found this descent.',fn:()=>{}},
+ vampire:{g:'🩸',name:'Bloodthirst',desc:'Heal 2 HP on every kill.',fn:()=>{}},
+ surge:{g:'⚡',name:'Spell Surge',desc:'Choose ONE equipped spell and gain 1 charge for it.',fn:()=>{}}
+};
+const BT={might:n=>`Total: +${2*n} ATK`,bulwark:n=>`Total: +${2*n} DEF`,vigor:n=>`Total: +${8*n} max HP`,precision:n=>`Total: +${10*n}% crit chance`,arcana:n=>`Total: spells act ${2*n} levels higher`,scavenger:n=>`Total: +${30*n}% gold`,vampire:n=>`Total: heal ${2*n} HP per kill`,surge:n=>`Taken ${n} time${n>1?'s':''}`};
+let boonOpts=[];
+function openBoon(){
+ state='CHOICE';
+ if(!boonOpts.length)boonOpts=Object.keys(BOONS).sort(()=>Math.random()-.5).slice(0,3);
+ $('boon-sub').textContent=`Level ${P.lvl}. Pick one (keys 1-3).`+(P.pending>1?` ${P.pending} picks waiting.`:'');
+ const l=$('boon-list');l.innerHTML='';
+ boonOpts.forEach((k,i)=>{
+  const b=BOONS[k],n=P.boons[k]||0,c=document.createElement('div');c.className='card';c.style.width='min(560px,100%)';
+  c.innerHTML=`<span class="gl">${b.g}</span><div>${i+1}. ${b.name}${n?` <span class="dim">(you have ${n})</span>`:''}<br><span class="dim" style="font-size:18px">${b.desc}</span></div>`;
+  c.onclick=()=>pickBoon(k);l.appendChild(c);
+ });
+ showOv('ov-boon');
+}
+function pickBoon(k){
+ const b=BOONS[k];P.boons[k]=(P.boons[k]||0)+1;b.fn();recalc();P.pending--;boonOpts=[];
+ log(`Boon: ${b.name}. ${b.desc}`,'#e6d25a');
+ if(k==='surge'&&loadout.some(x=>spells[x].c<MAXC)){surgePick();return}
+ afterBoon();
+}
+function afterBoon(){if(P.pending>0){openBoon();return}state='PLAY';showOv();ui();draw();saveRun()}
+function surgePick(){
+ $('boon-sub').textContent='Spell Surge: choose ONE spell to gain a charge.';const l=$('boon-list');l.innerHTML='';
+ loadout.forEach(k=>{const d=SP[k],sp=spells[k],c=document.createElement('div');c.className='card';c.style.width='min(560px,100%)';
+  c.innerHTML=`<span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:18px">${sp.c>=MAXC?'Already full':'x'+sp.c+' > x'+(sp.c+1)}</span></div>`;
+  c.onclick=()=>{if(sp.c>=MAXC)return;sp.c++;log(`Surge: ${d.name} +1 charge.`,d.col);afterBoon()};l.appendChild(c)});
+ showOv('ov-boon');
+}
+
+// ---------- spells ----------
+function selectSpell(k){
+ if(state!=='PLAY'&&state!=='TARGET')return;
+ const d=SP[k],s=spells[k];
+ if(s.c<=0){log(`${d.name}: no charges (${s.f}/${d.need} shards).`,'#d8a24a');return}
+ if(state==='TARGET'&&active===k){cancelT();return}
+ if(d.mode==='self'){
+  if(k==='mend'&&P.hp>=P.maxHp){log('Already at full health.');return}
+  if(k==='ward'&&P.shield>=d.pow(sl())){log('Your ward is already up.');return}
+  if(k==='haste'&&P.haste>0){log('You are already hasted.');return}
+  const rg={nova:2,culling:6,starfall:8}[k];if(rg&&!enemies.some(e=>!e.dead&&dist(e,P)<=rg&&vis(e.x,e.y))){log('No enemies in range.','#d8a24a');return}
+  if(k==='shatter'&&!enemies.some(e=>!e.dead&&e.frozen>0&&dist(e,P)<=7)){log('No frozen enemies within 7 tiles.','#d8a24a');return}
+  if(state==='TARGET')cancelT();
+  cast(k);return}
+ active=k;state='TARGET';hideTip();
+ let best=null,bd=99;
+ enemies.forEach(e=>{if(!e.dead&&vis(e.x,e.y)){const q=dist(e,P);if(q<=d.range&&q<bd){bd=q;best=e}}});
+ if(best&&k!=='blink'){tx=best.x;ty=best.y}else{tx=P.x;ty=P.y}
+ $('tname').textContent=`${d.name} (x${s.c}): tap a tile to aim, tap again to cast`;$('tbar').classList.remove('hide');ui();draw();
+}
+function cancelT(){if(state==='WAIT'){cancelWait();return}active=null;if(state==='TARGET')state='PLAY';$('tbar').classList.add('hide');ui();draw()}
+function moveT(dx,dy){
+ const d=SP[active],nx=Math.max(0,Math.min(COLS-1,tx+dx)),ny=Math.max(0,Math.min(ROWS-1,ty+dy));
+ if(Math.max(Math.abs(nx-P.x),Math.abs(ny-P.y))<=d.range){tx=nx;ty=ny;draw()}
+}
+function validT(x,y,k){
+ const d=SP[k];if(x<0||x>=COLS||y<0||y>=ROWS||!map[y][x]||!seen[y][x])return false;
+ if(Math.max(Math.abs(x-P.x),Math.abs(y-P.y))>d.range)return false;
+ const e=enemies.find(o=>!o.dead&&o.x===x&&o.y===y);
+ if(k==='blink')return !(x===P.x&&y===P.y)&&!e;
+ if(d.mode==='single')return !!e&&vis(x,y);
+ return true;
+}
+function blast(cx,cy,tiles,fn){
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const x=cx+dx,y=cy+dy;if(x<0||x>=COLS||y<0||y>=ROWS||!map[y][x])continue;
+  tiles.push({x,y});const e=enemies.find(o=>!o.dead&&o.x===x&&o.y===y);if(e)fn(e);
+ }
+}
+function cast(k){
+ const d=SP[k];
+ if(d.mode!=='self'&&!validT(tx,ty,k)){log(`Can't cast ${d.name} there.`,'#d8a24a');return}
+ spells[k].c--;const pw=d.pow(sl()),tiles=[];curEl=d.el||null;
+ if(k==='meteor'){blast(tx,ty,tiles,e=>dmgEnemy(e,pw,'Meteor hits'));log('You call down a meteor!',d.col)}
+ else if(k==='frost'){blast(tx,ty,tiles,e=>{freeze(e,d.freeze);dmgEnemy(e,pw,'Frost hits')});log('A wave of frost rolls out.',d.col)}
+ else if(k==='venom'){blast(tx,ty,tiles,e=>{e.awake=1;e.poison=4;e.pdmg=Math.max(1,Math.round(pw*(e.boss?.5:1)));fl(e.x,e.y,'poison','#7fbf3a')});log('A cloud of venom spreads.',d.col)}
+ else if(k==='blink'){tiles.push({x:P.x,y:P.y});P.x=tx;P.y=ty;updateCam();updateSeen();blast(P.x,P.y,tiles,e=>dmgEnemy(e,pw,'The shockwave hits'));log('You blink across the void.',d.col)}
+ else if(k==='chain'){
+  let cur=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty),dm=pw;const hit=new Set();
+  for(let j=0;j<4&&cur;j++){hit.add(cur);tiles.push({x:cur.x,y:cur.y});dmgEnemy(cur,Math.max(1,Math.round(dm)),'Lightning hits');dm*=.75;
+   const from=cur;cur=null;let bd=4;
+   enemies.forEach(o=>{if(!o.dead&&!hit.has(o)){const q=dist(o,from);if(q<bd){bd=q;cur=o}}});}
+  log('Lightning arcs between enemies.',d.col)}
+ else if(k==='drain'){
+  const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});dmgEnemy(e,pw,'Soul Drain hits');
+  const h=Math.min(P.maxHp-P.hp,Math.ceil(pw/2));P.hp+=h;if(h)fl(P.x,P.y,'+'+h,'#b0405a');log(`You drain ${h} HP.`,d.col)}
+ else if(k==='mend'){const h=Math.min(P.maxHp-P.hp,pw);P.hp+=h;tiles.push({x:P.x,y:P.y});fl(P.x,P.y,'+'+h,'#86a65a');log(`Mend restores ${h} HP.`,d.col)}
+ else if(k==='ward'){P.shield=Math.max(P.shield||0,pw);tiles.push({x:P.x,y:P.y});log(`A ward forms (absorbs ${pw}).`,d.col)}
+ else if(k==='whirl'){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;tiles.push({x:P.x+dx,y:P.y+dy});
+   const e=enemies.find(o=>!o.dead&&o.x===P.x+dx&&o.y===P.y+dy);if(e)dmgEnemy(e,pw,'Whirlwind hits')}log('You spin in a ring of steel.',d.col)}
+ else if(k==='quake'){enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=5){tiles.push({x:e.x,y:e.y});dmgEnemy(e,pw,'The quake hits');if(!e.dead)freeze(e,1)}});log('The ground shakes.',d.col)}
+ else if(k==='stop'){enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=8){freeze(e,pw);tiles.push({x:e.x,y:e.y})}});log('Time stops. Nothing moves.',d.col)}
+ else if(k==='smite'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});dmgEnemy(e,pw,'Smite hits');log('A beam of light falls.',d.col)}
+ else if(k==='execute'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});
+  if(e.hp<=e.maxHp*(e.boss?.15:.3)){dmgEnemy(e,e.hp,'Execute cuts down');log('Executed.',d.col)}else{dmgEnemy(e,pw,'Execute hits');log('Not weak enough to finish.',d.col)}}
+ else if(k==='haste'){P.haste=pw;tiles.push({x:P.x,y:P.y});log('Time speeds up around you.',d.col)}
+ else if(k==='shatter'){let n=0;enemies.forEach(e=>{if(!e.dead&&e.frozen>0&&dist(e,P)<=7){tiles.push({x:e.x,y:e.y});e.frozen=0;n++;dmgEnemy(e,pw,'Shatter hits')}});log(`Frozen enemies shatter (${n}).`,d.col)}
+ else if(k==='gravity'){
+  enemies.forEach(e=>{if(e.dead||dist(e,{x:tx,y:ty})>3)return;
+   for(let i=0;i<2;i++){const sx=Math.sign(tx-e.x),sy=Math.sign(ty-e.y);
+    const c=Math.abs(tx-e.x)>=Math.abs(ty-e.y)?[[sx,0],[0,sy]]:[[0,sy],[sx,0]];let moved=false;
+    for(const[a,b]of c){if(!a&&!b)continue;const x=e.x+a,y=e.y+b;
+     if(map[y]&&map[y][x]&&!(x===P.x&&y===P.y)&&!enemies.some(o=>!o.dead&&o!==e&&o.x===x&&o.y===y)){e.x=x;e.y=y;moved=true;break}}
+    if(!moved)break}
+   tiles.push({x:e.x,y:e.y});e.awake=1;dmgEnemy(e,pw,'Gravity crushes')});
+  tiles.push({x:tx,y:ty});log('The air folds inward.',d.col)}
+ else if(k==='fireball'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});dmgEnemy(e,pw,'Fireball hits');if(!e.dead){e.poison=Math.max(e.poison,3);e.pdmg=Math.max(1,Math.round(pw/3*(e.boss?.5:1)))}log('A fireball streaks out.',d.col)}
+ else if(k==='root'){const e=enemies.find(o=>!o.dead&&o.x===tx&&o.y===ty);tiles.push({x:tx,y:ty});freeze(e,4);dmgEnemy(e,pw,'Roots lash');log('Roots erupt from the ground.',d.col)}
+ else if(k==='nova'){for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)tiles.push({x:P.x+dx,y:P.y+dy});enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=2)dmgEnemy(e,pw,'Holy light burns')});const h=Math.min(P.maxHp-P.hp,Math.ceil(pw/2));P.hp+=h;if(h)fl(P.x,P.y,'+'+h,'#86a65a');log('Holy light bursts outward.',d.col)}
+ else if(k==='culling'){enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=6&&vis(e.x,e.y)){tiles.push({x:e.x,y:e.y});if(!e.boss&&e.hp<=e.maxHp*.25)dmgEnemy(e,e.hp,'Reaped');else dmgEnemy(e,pw,'The toll falls')}});log('A bell tolls.',d.col)}
+ else if(k==='aegis'){P.shield=Math.max(P.shield||0,pw);tiles.push({x:P.x,y:P.y});enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=1)freeze(e,1)});log(`An aegis forms (absorbs ${pw}).`,d.col)}
+ else if(k==='inferno'){blast(tx,ty,tiles,e=>{dmgEnemy(e,pw,'Inferno hits');if(!e.dead){e.poison=Math.max(e.poison,3);e.pdmg=Math.max(1,Math.round(pw/4*(e.boss?.5:1)))}});log('Hellfire erupts.',d.col)}
+ else if(k==='starfall'){enemies.filter(e=>!e.dead&&dist(e,P)<=8&&vis(e.x,e.y)).sort(()=>Math.random()-.5).slice(0,4).forEach(e=>{tiles.push({x:e.x,y:e.y});dmgEnemy(e,pw,'A star falls')});log('Stars rain down.',d.col)}
+ addFx(tiles,d.col);curEl=null;
+ active=null;state='PLAY';$('tbar').classList.add('hide');
+ if(k==='blink'&&collectHere()==='stairs')return;
+ endTurn();
+}
+
+// ---------- effects ----------
+let running=false;
+function addFx(tiles,col){fx.push({tiles,col,until:performance.now()+400});kick()}
+function fl(x,y,text,col){floats.push({x,y,text,col,born:performance.now()});kick()}
+function kick(){if(!running){running=true;requestAnimationFrame(loop)}}
+function loop(now){fx=fx.filter(f=>f.until>now);floats=floats.filter(f=>now-f.born<700);draw();
+ if(fx.length||floats.length)requestAnimationFrame(loop);else running=false}
+
+// ---------- drawing ----------
+const EF='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function em(ch,x,y,size,alpha){ctx.save();ctx.globalAlpha=alpha==null?1:alpha;ctx.fillStyle='#fff';ctx.font=`${size}px ${EF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,x,y+2);ctx.restore()}
+const theme=()=>THEMES[(run.th+((floor-1)/3|0))%THEMES.length];
+function draw(){
+ ctx.globalAlpha=1;ctx.fillStyle='#07060a';ctx.fillRect(0,0,cv.width,cv.height);
+ if(!map.length||!P)return;
+ const TH=theme(),tm=performance.now(),fk=Math.sin(tm/170)*.05+Math.sin(tm/53)*.02;
+ const O=VO();
+ const sc=(x,y)=>({x:(x-cam.x)*T+T/2,y:(y-cam.y)*T+T/2});
+ const inV=(x,y)=>x>=cam.x&&x<cam.x+VW&&y>=cam.y&&y<cam.y+VH;
+ const shade=(p,w)=>{ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(p.x,p.y+13,w,w*.38,0,0,7);ctx.fill()};
+ for(let vy=0;vy<VH;vy++)for(let vx=0;vx<VW;vx++){
+  const mx=cam.x+vx,my=cam.y+vy;if(!seen[my]||!seen[my][mx])continue;
+  const t=map[my][mx],sx=vx*T,sy=vy*T,h=((mx*73856093)^(my*19349663))>>>0;
+  if(t===0){ctx.fillStyle=TH.w;ctx.fillRect(sx,sy,T,T);
+   if(my+1<ROWS&&map[my+1][mx]){ctx.fillStyle=TH.wf;ctx.fillRect(sx,sy+T-13,T,13);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx,sy+T-7,T,1);ctx.fillRect(sx+(h%2?10:24),sy+T-13,1,6);ctx.fillRect(sx+(h%2?26:12),sy+T-6,1,6);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(sx,sy+T-13,T,1)}
+   else if(h%5===0){ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(sx+4,sy+6,T-10,2)}}
+  else{ctx.fillStyle=(mx+my)%2?TH.f1:TH.f2;ctx.fillRect(sx,sy,T,T);
+   ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(sx,sy,T,1);ctx.fillRect(sx,sy,1,T);
+   if(h%4===0){ctx.fillStyle='rgba(255,255,255,.05)';ctx.fillRect(sx+(h>>3)%28+4,sy+(h>>7)%28+4,4,3)}
+   if(h%11===0){ctx.fillStyle=TH.a+'44';ctx.fillRect(sx+(h>>5)%26+5,sy+(h>>9)%26+6,5,3)}
+   if(my>0&&!map[my-1][mx]){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(sx,sy,T,6)}}
+  const d=Math.hypot(mx-O.x,my-O.y);
+  ctx.fillStyle=`rgba(7,6,10,${d<=VR?Math.min(.85,Math.max(0,(d-2)/(VR+2))*(1.05+fk)):.7})`;ctx.fillRect(sx,sy,T,T);
+ }
+ if(inV(O.x,O.y)){const p=sc(O.x,O.y),g=ctx.createRadialGradient(p.x,p.y,8,p.x,p.y,VR*T*.75);g.addColorStop(0,`rgba(255,190,100,${.16+fk})`);g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height)}
+ for(const e of enemies){if(!e.dead||!inV(e.x,e.y)||!vis(e.x,e.y))continue;const p=sc(e.x,e.y);em(e.g,p.x,p.y,26,.6)}
+ for(const it of items){if(!inV(it.x,it.y)||!seen[it.y][it.x]||(it.type==='trap'&&!it.found))continue;const p=sc(it.x,it.y),v=vis(it.x,it.y),b=Math.sin(tm/320+it.x*2+it.y)*2;
+  if(it.type==='stairs'){const q=.5+.5*Math.sin(tm/400);ctx.save();ctx.shadowColor='#ffe9a8';ctx.shadowBlur=10+q*10;ctx.strokeStyle=`rgba(255,233,168,${.5+q*.4})`;ctx.lineWidth=2;ctx.strokeRect(p.x-17,p.y-17,34,34);ctx.restore()}
+  else if(it.type==='frag'){const g=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,21);g.addColorStop(0,it.col+(v?'bb':'55'));g.addColorStop(1,it.col+'00');ctx.fillStyle=g;ctx.fillRect(p.x-22,p.y-22,44,44)}
+  const flat=it.type==='trap'||it.type==='stairs';if(!flat)shade(p,11);
+  em(it.g,p.x,p.y+(flat?0:b),it.type==='frag'?24:28,v?1:.45)}
+ for(const e of enemies){if(e.dead||!inV(e.x,e.y)||!vis(e.x,e.y))continue;const p=sc(e.x,e.y);
+  shade(p,e.boss?17:13);
+  if(e.frozen>0){ctx.fillStyle='rgba(106,160,184,.4)';ctx.fillRect(p.x-18,p.y-18,36,36);ctx.strokeStyle='#bfe4f4';ctx.lineWidth=1;ctx.strokeRect(p.x-18,p.y-18,36,36)}
+  if(e.poison>0){ctx.fillStyle='rgba(127,191,58,.28)';ctx.fillRect(p.x-18,p.y-18,36,36)}
+  if(e.elite){ctx.strokeStyle='#d8a24a';ctx.lineWidth=2;ctx.strokeRect(p.x-18,p.y-18,36,36)}
+  em(e.g,p.x,p.y+(e.awake&&!e.frozen?Math.sin(tm/260+e.x)*1.5:0),e.boss?38:30,e.awake||e.frozen>0?1:.6);
+  if(e.wind)em('❗',p.x+15,p.y-15,20);
+  if(e.casting){const sp=ESP[e.casting],q=.5+.5*Math.sin(tm/110);ctx.save();ctx.strokeStyle=sp.col;ctx.globalAlpha=.5+q*.5;ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,19+q*3,0,7);ctx.stroke();ctx.restore();ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.arc(p.x+14,p.y-16,11,0,7);ctx.fill();em(sp.g,p.x+14,p.y-16,18)}
+  if(e.hp<e.maxHp){const r=e.hp/e.maxHp;ctx.fillStyle='#000';ctx.fillRect(p.x-15,p.y-23,30,6);ctx.fillStyle=r>.5?'#86a65a':r>.25?'#d8a24a':'#c0503f';ctx.fillRect(p.x-14,p.y-22,28*r,4)}}
+ if(inV(P.x,P.y)){const p=sc(P.x,P.y);
+  if(!P.dead){shade(p,14);ctx.save();{const rc=SKINS[meta.skin].ring,pu=19+Math.sin(tm/300)*2,ag=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,pu+7);ag.addColorStop(0,`rgba(${rc},.5)`);ag.addColorStop(1,`rgba(${rc},0)`);ctx.fillStyle=ag;ctx.beginPath();ctx.arc(p.x,p.y,pu+7,0,7);ctx.fill();ctx.strokeStyle=`rgba(${rc},.75)`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,pu,0,7);ctx.stroke()}
+   if(P.shield>0){ctx.strokeStyle='#7a8fe0';ctx.lineWidth=2;ctx.stroke()}ctx.restore()}
+  em(P.dead?'💀':SKINS[meta.skin].g,p.x,p.y,32)}
+ if(party&&party.started&&run.mode==='party')for(const[id,m]of Object.entries(party.members)){
+  if(id===party.myId||!m.dead||m.f!==floor||m.x==null||!inV(m.x,m.y))continue;
+  const p=sc(m.x,m.y),sk=SKINS[m.sk]||SKINS.wizard,q=.5+.5*Math.sin(tm/300);
+  ctx.save();ctx.strokeStyle=`rgba(${sk.ring},${.35+q*.5})`;ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(p.x,p.y,19,0,7);ctx.stroke();ctx.restore();
+  em('💀',p.x,p.y,28,.9);
+  ctx.save();ctx.font='16px VT323, monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#c0503f';ctx.strokeText((m.name||'')+' (down)',p.x,p.y-24);ctx.fillText((m.name||'')+' (down)',p.x,p.y-24);ctx.restore();
+  if(P.rv&&P.rv.id===id){const r=P.rv.n/revCost();ctx.fillStyle='#000';ctx.fillRect(p.x-15,p.y+19,30,6);ctx.fillStyle='#86a65a';ctx.fillRect(p.x-14,p.y+20,28*r,4)}}
+ if(party&&party.started&&run.mode==='party')for(const[id,m]of Object.entries(party.members)){
+  if(id===party.myId||m.dead||m.f!==floor||m.x==null||!inV(m.x,m.y))continue;
+  const p=sc(m.x,m.y),sk=SKINS[m.sk]||SKINS.wizard;shade(p,13);
+  ctx.strokeStyle=`rgba(${sk.ring},.85)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,18,0,7);ctx.stroke();em(sk.g,p.x,p.y,30);
+  ctx.save();ctx.font='16px VT323, monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle='#d9cfbd';ctx.strokeText(m.name||'',p.x,p.y-24);ctx.fillText(m.name||'',p.x,p.y-24);ctx.restore()}
+ for(let i=0;i<24;i++){const a=i*97.3,qx=(a*13+tm*.012*(1+i%3*.4))%cv.width,qy=cv.height-((a*7+tm*.02*(1+i%4*.3))%cv.height);ctx.globalAlpha=.25+.35*Math.sin(tm/500+i);ctx.fillStyle=TH.a;ctx.fillRect(qx,qy,2,2)}ctx.globalAlpha=1;
+ const vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.35,cv.width/2,cv.height/2,cv.width*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
+ const now=performance.now();
+ fx.forEach(f=>f.tiles.forEach(t=>{if(inV(t.x,t.y)){ctx.save();ctx.globalAlpha=Math.max(0,(f.until-now)/400)*.6;ctx.fillStyle=f.col;const gx=(t.x-cam.x+.5)*T,gy=(t.y-cam.y+.5)*T,gg=ctx.createRadialGradient(gx,gy,2,gx,gy,T*.85);gg.addColorStop(0,f.col);gg.addColorStop(1,f.col+'00');ctx.fillStyle=gg;ctx.fillRect(gx-T,gy-T,T*2,T*2);ctx.restore()}}));
+ if(party&&party.started&&run.mode==='party'){const cx=cv.width/2,cy=cv.height/2,mg=30;
+  for(const[id,m]of Object.entries(party.members)){
+   if(id===party.myId||m.f!==floor||m.x==null||inV(m.x,m.y)||(O!==P&&m.x===O.x&&m.y===O.y))continue;
+   const q=sc(m.x,m.y),dx=q.x-cx,dy=q.y-cy,t=Math.min((cx-mg)/Math.abs(dx||1e-6),(cy-mg)/Math.abs(dy||1e-6)),ax=cx+dx*t,ay=cy+dy*t,an=Math.atan2(dy,dx),sk=SKINS[m.sk]||SKINS.wizard,col=m.dead?'192,80,63':sk.ring;
+   ctx.save();ctx.translate(ax,ay);ctx.rotate(an);ctx.globalAlpha=.9;ctx.fillStyle=`rgb(${col})`;ctx.strokeStyle='#000';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-10);ctx.lineTo(-3,0);ctx.lineTo(-8,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+   ctx.save();ctx.font='16px VT323, monospace';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle=m.dead?'#e07a6a':'#d9cfbd';
+   const nm=(m.name||'')+(m.dead?' (down)':''),ty=Math.min(cv.height-6,ay+22);ctx.strokeText(nm,ax,ty);ctx.fillText(nm,ax,ty);ctx.restore()}}
+ floats.forEach(f=>{if(!inV(f.x,f.y))return;const a=(now-f.born)/700,s=sc(f.x,f.y);
+  ctx.save();ctx.globalAlpha=Math.max(0,1-a);ctx.font='bold 26px VT323, monospace';ctx.textAlign='center';ctx.strokeStyle='#000';ctx.lineWidth=4;
+  ctx.strokeText(f.text,s.x,s.y-14-a*26);ctx.fillStyle=f.col;ctx.fillText(f.text,s.x,s.y-14-a*26);ctx.restore()});
+ if(state==='TARGET'&&active){
+  const d=SP[active],ok=validT(tx,ty,active);
+  for(let y=cam.y;y<cam.y+VH;y++)for(let x=cam.x;x<cam.x+VW;x++)
+   if(y<ROWS&&x<COLS&&map[y][x]&&Math.max(Math.abs(x-P.x),Math.abs(y-P.y))<=d.range){ctx.fillStyle='rgba(216,162,74,.07)';ctx.fillRect((x-cam.x)*T,(y-cam.y)*T,T,T)}
+  const r=d.mode==='aoe'||d.mode==='blink'?1:0;
+  for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=tx+dx,y=ty+dy;if(!inV(x,y))continue;
+   ctx.fillStyle=!ok?'rgba(192,80,63,.35)':(d.mode==='blink'&&(dx||dy))?'rgba(154,127,208,.15)':d.col+'66';ctx.fillRect((x-cam.x)*T+1,(y-cam.y)*T+1,T-2,T-2)}
+  if(inV(tx,ty)){ctx.strokeStyle=ok?d.col:'#c0503f';ctx.lineWidth=3;ctx.strokeRect((tx-cam.x)*T+2,(ty-cam.y)*T+2,T-4,T-4)}
+ }
+}
+function fit(){
+ const b=$('stage'),s=Math.min(b.clientWidth/cv.width,b.clientHeight/cv.height);
+ cv.style.width=Math.floor(cv.width*s)+'px';cv.style.height=Math.floor(cv.height*s)+'px';
+}
+
+// ---------- UI ----------
+function ui(){
+ if(!P)return;
+ pSendPos();partyHud();
+ if(state==='DOWNED'&&P.dead){const l=specList(),c=l.find(([i])=>i===specId);$('tname').textContent=`You are down${c?'. Watching '+c[1].name:''}. An ally can stand on you and spend ${revCost()} moves to revive you.`;$('b-spec').classList.toggle('hide',l.length<2)}
+ $('fl').textContent=floor;$('tmr').textContent=run.mode==='speed'?fmt(run.el||0):'';$('modn').textContent=MODS[run.mod]?MODS[run.mod].name:'';$('gd').textContent=meta.bank;
+ $('hp-t').textContent=`${P.hp}/${P.maxHp}`+(P.shield>0?` +${P.shield}`:'')+(P.haste>0?' 💨':'');
+ const pc=Math.max(0,P.hp/P.maxHp*100),b=$('hp-b');b.style.width=pc+'%';b.style.background=pc<=25?'#c0503f':pc<=50?'#d8a24a':'#86a65a';
+ $('lv').textContent=P.lvl;$('xp').textContent=`${P.xp}/${P.next}`;$('atk').textContent=P.atk;$('def').textContent=P.def;
+ $('eq-w').textContent=P.eq.weapon?P.eq.weapon.name:'none';$('eq-a').textContent=P.eq.armor?P.eq.armor.name:'none';
+ {const pp=$('pots');pp.innerHTML='';
+ P.pots.forEach(q=>{const sp=document.createElement('span'),h=typeof q==='number',t=h?null:PT[q];sp.textContent=h?'🧪':t.g;sp.style.cssText='cursor:help;margin-right:2px';
+  const title=h?'Health Potion':t.name,eff=h?`Restores up to ${q} HP.`:t.d.charAt(0).toUpperCase()+t.d.slice(1),use=h?'Press <b>H</b> (or click the Potions row) to drink. Only works below full HP. Takes one turn.':'Press <b>J</b> to drink. Takes one turn.';
+  const show=e=>tip(e,title,`${eff}<br><span class="dim">${use}</span>`);sp.onmousemove=show;sp.onmouseleave=hideTip;pp.appendChild(sp)});
+ pp.appendChild(document.createTextNode(` ${P.pots.length}/${potCap()}`))}
+ const bx=$('boons');bx.innerHTML=Object.entries(P.boons||{}).filter(([k,v])=>v).map(([k,v])=>`<span class="bn" data-k="${k}" title="${BOONS[k].name}: ${BOONS[k].desc}">${BOONS[k].g}${v>1?'x'+v:''}<em>${BOONS[k].name}</em></span>`).join('');
+ bx.querySelectorAll('.bn').forEach(el=>{const k=el.dataset.k,b=BOONS[k],n=P.boons[k],show=e=>tip(e,b.name,`${b.desc}<br><span class="dim">${BT[k](n)}</span>`);
+  el.onmousemove=show;el.onpointerenter=show;el.onclick=e=>{show(e);setTimeout(hideTip,2500)};el.onmouseleave=hideTip});
+ const nl=loadout.length;
+ $('hint').textContent=`Arrows/WASD move. Bump to attack. ${nl?(nl>1?`1-${nl} cast spells. `:'1 casts your spell. '):''}H drinks a health potion, J a special one. G guards. Space waits.${pOn()?' Stand on a fallen ally and press R or Space to revive them (costs moves).':''}`;
+ const box=$('slots');box.innerHTML='';
+ if(!nl){box.innerHTML=`<div class="dim" style="font-size:17px">No spells equipped. Reach floor ${Math.min(...Object.values(SP).map(unl))}, then buy one from Menu &gt; Spell Loadout.</div>`;return}
+ loadout.forEach((k,i)=>{
+  const d=SP[k],s=spells[k],el=document.createElement('div');
+  el.className='slot '+(state==='TARGET'&&active===k?'sel':s.c>0?'rdy':'no');
+  const pips=Array.from({length:d.need},(_,j)=>j<s.f?'\u25CF':'\u25CB').join('');
+  el.innerHTML=`<span class="dim">${i+1}</span><span>${d.g}</span><span>${d.name}</span><span class="c">x${s.c}</span><span class="p dim">${pips}</span>`;
+  el.onclick=()=>selectSpell(k);
+  el.onmousemove=e=>tip(e,d.name,D(k,sl())+`<br><span class="dim">${d.need} shards per charge, max ${MAXC} charges.</span>`);el.onmouseleave=hideTip;
+  box.appendChild(el);
+ });
+}
+function tip(e,title,body){
+ const t=$('tt');t.innerHTML=`<b style="color:var(--amber);font-weight:400">${title}</b><br>${body}`;t.classList.remove('hide');
+ let l=e.clientX+14,tp=e.clientY+14;if(l+270>innerWidth)l=e.clientX-274;if(tp+100>innerHeight)tp=e.clientY-100;
+ t.style.left=Math.max(6,l)+'px';t.style.top=Math.max(6,tp)+'px';
+}
+function hideTip(){$('tt').classList.add('hide')}
+
+// ---------- overlays / menus ----------
+function showOv(id){document.querySelectorAll('.ov').forEach(o=>o.classList.add('hide'));if(id)$(id).classList.remove('hide');hideTip()}
+function openMenu(){
+ if(state==='WAIT')cancelWait();
+ if(state==='PLAY'||state==='TARGET'){if(state==='TARGET')cancelT();saveRun()}
+ if(state!=='OVER'&&state!=='DOWNED')state='MENU';
+ const live=!!(P&&!P.dead&&map.length&&run.nosave),has=!!ld('hd-run3')||live;$('b-cont').classList.toggle('hide',state!=='DOWNED'&&(!has||(P&&P.dead)));$('b-party').textContent=party?(party.started?'Party (live)':'Party (lobby)'):'Party (co-op + voice chat)';
+ $('m-stats').textContent=`Bank ${meta.bank} gold  |  Deepest floor ${meta.best}`+(meta.rebirths?`  |  Rebirths ${meta.rebirths}`:'');
+ showOv('ov-menu');
+}
+let loSel=null,loHov=null;
+const runLocked=()=>!fromPrep&&!!ld('hd-run3');
+function loStatus(k){const d=SP[k];if(meta.best<unl(d)||!rbOk(d))return'locked';if(!meta.owned.includes(k))return'buy';return meta.loadout.includes(k)?'on':'owned'}
+function loInfo(){
+ const k=loHov||loSel,b=$('lo-info'),a=$('lo-act');
+ if(!k){b.innerHTML='<div class="dim">Hover or tap a spell to read what it does.</div>';a.classList.add('hide');return}
+ a.classList.remove('hide');
+ const d=SP[k],st=loStatus(k),lvl=P&&!P.dead?sl():1,lock=runLocked(),full=meta.loadout.length>=slots();
+ const tag={locked:'Locked',buy:'Not learned',owned:'Learned',on:'Equipped'}[st];
+ let why='',dis=false;
+ if(st==='locked'){a.textContent=lockTxt(d);dis=true;why=`Deepest floor so far: ${meta.best}.`}
+ else if(st==='buy'){a.textContent=`Buy for ${price(d)} gold`;dis=meta.bank<price(d);why=dis?`You need ${price(d)-meta.bank} more gold.`:''}
+ else if(st==='owned'){a.textContent='Equip';dis=lock||full;why=lock?'Finish or abandon your descent to change spells.':full?'Loadout full. Unequip a spell first.':''}
+ else{a.textContent='Unequip';dis=lock;why=lock?'Finish or abandon your descent to change spells.':''}
+ a.disabled=dis;
+ b.innerHTML=`<div class="lh"><span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:18px">${tag}</span></div></div>
+ <div class="ld">${D(k,lvl)}</div>
+ <div class="facts"><span>Unlocks</span><b>Floor ${unl(d)}</b><span>Price</span><b>${price(d)} gold</b><span>Shards</span><b>${d.need} per charge (max ${MAXC} charges)</b><span>Range</span><b>${d.range?d.range+' tiles':'Self'}</b></div>
+ <div class="dim sm">Shown for level ${lvl}; grows as you level.</div><div class="why">${why}</div>`;
+}
+function renderLo(){
+ const g=$('lo-grid');g.innerHTML='';$('lo-lock').classList.toggle('hide',!runLocked());
+ Object.entries(SP).forEach(([k,d])=>{
+  const st=loStatus(k),c=document.createElement('div');
+  c.className='card'+(st==='on'?' on':'')+(st==='locked'?' lock':'')+(loSel===k?' sel':'');
+  const sub={locked:lockTxt(d),buy:'Buy for '+price(d)+' gold',owned:'Learned',on:'Equipped'}[st];
+  c.innerHTML=`<span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:17px">${sub}</span></div>`;
+  c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){loHov=k;loInfo()}});
+  c.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){loHov=null;loInfo()}});
+  c.onclick=()=>{loSel=k;renderLo()};
+  g.appendChild(c);
+ });
+ $('lo-count').textContent=`(${meta.loadout.length}/${slots()} equipped, bank ${meta.bank} gold)`;
+ loInfo();
+}
+$('lo-act').onclick=()=>{
+ const k=loHov||loSel;if(!k)return;const d=SP[k],st=loStatus(k),lock=runLocked();
+ if(st==='buy'&&meta.bank>=price(d)){meta.bank-=price(d);meta.owned.push(k);if(!lock&&meta.loadout.length<slots())meta.loadout.push(k)}
+ else if(st==='owned'&&!lock&&meta.loadout.length<slots())meta.loadout.push(k);
+ else if(st==='on'&&!lock)meta.loadout=meta.loadout.filter(x=>x!==k);
+ else return;
+ saveMeta();renderLo();if(P)ui();
+};
+
+// ---------- skins ----------
+function applySkin(){const l=$('lg-you');if(l)l.textContent=SKINS[meta.skin].g+' You';if(P&&map.length)draw()}
+let skSel=null,skHov=null;
+function skInfo(){
+ const k=skHov||skSel||meta.skin,sk=SKINS[k],own=skinOwned(k),on=meta.skin===k,a=$('sk-act');
+ let how,why='',dis=false;
+ if(own){how='Unlocked.';a.textContent=on?'Equipped':'Equip';dis=on}
+ else if(sk.rebirth){how=`Unlocks at Rebirth ${sk.rebirth}. You have ${meta.rebirths}.`;a.textContent=`Needs Rebirth ${sk.rebirth}`;dis=true;why='Be reborn to unlock this skin.'}
+ else{how=`Costs ${skinCost(k)}.`;a.textContent=`Buy: ${skinCost(k)}`;
+  const ng=Math.max(0,(sk.gold||0)-meta.bank),ne=Math.max(0,(sk.echo||0)-meta.echoes);dis=ng>0||ne>0;
+  why=dis?'You need '+[ng?ng+' more gold':'',ne?ne+' more echo'+(ne>1?'es':''):''].filter(Boolean).join(' and ')+'.':''}
+ a.disabled=dis;
+ $('sk-info').innerHTML=`<div class="lh"><span class="gl">${sk.g}</span><div>${sk.name}<br><span class="dim" style="font-size:18px">${on?'Equipped':own?'Owned':'Locked'}</span></div></div><div class="ld">${how}</div><div class="why">${why}</div>`;
+}
+function renderSk(){
+ const g=$('sk-grid');g.innerHTML='';let n=0;
+ Object.entries(SKINS).forEach(([k,sk])=>{
+  const own=skinOwned(k);if(own)n++;
+  const c=document.createElement('div');
+  c.className='card'+(meta.skin===k?' on':'')+(own?'':' lock')+(skSel===k?' sel':'');
+  const sub=meta.skin===k?'Equipped':own?'Owned':sk.rebirth?'Rebirth '+sk.rebirth:skinCost(k);
+  c.innerHTML=`<span class="gl">${sk.g}</span><div>${sk.name}<br><span class="dim" style="font-size:17px">${sub}</span></div>`;
+  c.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){skHov=k;skInfo()}});
+  c.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){skHov=null;skInfo()}});
+  c.onclick=()=>{skSel=k;renderSk()};
+  g.appendChild(c);
+ });
+ $('sk-count').textContent=`(${n}/${Object.keys(SKINS).length} unlocked, bank ${meta.bank} gold, ${meta.echoes} echoes)`;
+ skInfo();
+}
+$('sk-act').onclick=()=>{
+ const k=skHov||skSel||meta.skin,sk=SKINS[k];
+ if(skinOwned(k)){meta.skin=k}
+ else if(!sk.rebirth&&meta.bank>=(sk.gold||0)&&meta.echoes>=(sk.echo||0)){meta.bank-=sk.gold||0;meta.echoes-=sk.echo||0;meta.skinsOwned.push(k);meta.skin=k}
+ else return;
+ saveMeta();applySkin();renderSk();
+};
+$('b-sk').onclick=()=>{renderSk();showOv('ov-skin')};
+$('b-sk2').onclick=()=>{renderSk();showOv('ov-skin')};
+
+// ---------- rebirth ----------
+function renderKeep(){
+ const used=Object.values(rbKeep).reduce((a,b)=>a+b,0),cap=keepPts(),b=$('rb-keep');b.innerHTML='';$('rb-kp').textContent=`(${used}/${cap} levels)`;
+ Object.keys(UPS).filter(k=>meta.ups[k]>0).forEach(k=>{
+  const n=rbKeep[k]||0,r=document.createElement('div');r.className='up';r.style.width='100%';
+  r.innerHTML=`<div>${UPS[k].name} <span class="dim">keep ${n}/${meta.ups[k]}</span></div>`;
+  const m=document.createElement('button'),p=document.createElement('button');m.className=p.className='btn sm';m.textContent='-';p.textContent='+';
+  m.disabled=n<=0;p.disabled=n>=meta.ups[k]||used>=cap;
+  m.onclick=()=>{rbKeep[k]=n-1;renderKeep()};p.onclick=()=>{rbKeep[k]=n+1;renderKeep()};
+  const w=document.createElement('div');w.append(m,' ',p);r.appendChild(w);b.appendChild(r)});
+ if(!b.children.length)b.innerHTML='<div class="dim">No Forge upgrades to keep yet.</div>';
+}
+function renderRb(){
+ const g=rbGain(),ok=g>0;
+ $('rb-sum').innerHTML=`<div class="facts"><span>Rebirths</span><b>${meta.rebirths}</b><span>Permanent bonus</span><b>+${10*meta.rebirths}% gold and XP, +${2*meta.rebirths} starting HP</b><span>Echoes to spend</span><b>${meta.echoes}</b><span>Deepest floor (kept)</span><b>${meta.best}</b><span>Depth this life</span><b>${meta.rbRun}</b></div>
+ <div class="ld">${ok?`Be reborn now to gain <b style="color:var(--amber);font-weight:400">${g} echo${g>1?'es':''}</b> and one more rebirth bonus. <span class="dim">You lose your bank, learned spells and saved descent. You keep echoes, perks, your deepest floor and the Forge levels you choose below.</span>`:`Reach floor ${RB_MIN} in this life to be reborn. Echoes = depth this life minus 8. <span class="dim">Your deepest-floor record is never lost.</span>`}</div>`;renderKeep();
+ const bt=$('b-rebirth');bt.disabled=!ok;bt.textContent=ok?`Be Reborn (+${g} echo${g>1?'es':''})`:`Locked until floor ${RB_MIN}`;
+ $('rb-ech').textContent=`(${meta.echoes} to spend)`;
+ const l=$('rb-list');l.innerHTML='';
+ Object.entries(PERKS).forEach(([k,u])=>{
+  const lv=meta.perks[k],maxed=lv>=u.max,c=pcost(k),r=document.createElement('div');r.className='up';
+  r.innerHTML=`<div>${u.name} <span class="dim">Lv ${lv}/${u.max}</span><br><span class="dim" style="font-size:17px">${u.desc}</span></div>`;
+  const b=document.createElement('button');b.className='btn sm';b.textContent=maxed?'Max':`${c} echo${c>1?'es':''}`;b.disabled=maxed||meta.echoes<c;
+  b.onclick=()=>{meta.echoes-=c;meta.perks[k]++;saveMeta();renderRb()};
+  r.appendChild(b);l.appendChild(r);
+ });
+}
+$('b-rebirth').onclick=()=>{
+ const g=rbGain();if(g<=0)return;
+ ask(`Be reborn? You gain ${g} echoes and +10% gold and XP. You lose your bank, spells and saved descent. You keep your deepest floor and the Forge levels you chose.`,()=>{
+  meta.echoes+=g;meta.rebirths++;meta.bank=150*meta.perks.gift;meta.rbRun=1;
+  meta.ups=Object.fromEntries(Object.keys(UPS).map(k=>[k,Math.min(UPS[k].max,rbKeep[k]||0)]));rbKeep={};
+  meta.owned=[];meta.loadout=[];loSel=null;loHov=null;
+  try{localStorage.removeItem('hd-run3')}catch(e){}
+  P=null;map=[];enemies=[];items=[];loadout=[];state='MENU';saveMeta();renderRb();
+ });
+};
+$('b-rb').onclick=()=>{renderRb();showOv('ov-rb')};
+$('b-rb2').onclick=()=>{renderRb();showOv('ov-rb')};
+function renderFg(){
+ $('fg-bank').textContent=meta.bank;const l=$('fg-list');l.innerHTML='';
+ Object.entries(UPS).forEach(([k,u])=>{
+  const lv=meta.ups[k],maxed=lv>=u.max,c=maxed?0:cost(k),r=document.createElement('div');r.className='up';
+  r.innerHTML=`<div>${u.name} <span class="dim">Lv ${lv}/${u.max}</span><br><span class="dim" style="font-size:17px">${u.desc}</span></div>`;
+  const b=document.createElement('button');b.className='btn sm';b.textContent=maxed?'Max':`Buy ${c}`;b.disabled=maxed||meta.bank<c;
+  b.onclick=()=>{if(meta.bank>=c&&!maxed){meta.bank-=c;meta.ups[k]++;saveMeta();renderFg();if(P)ui()}};
+  r.appendChild(b);l.appendChild(r);
+ });
+}
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(state==='DOWNED'){showOv();ui();draw();return}if(fromPrep&&b.closest('#ov-lo,#ov-fg,#ov-skin')){showPrep();return}fromPrep=false;state==='OVER'||P&&P.dead?(showOv('ov-over')):openMenu()});
+$('b-cont').onclick=()=>{if(state==='DOWNED'){showOv();ui();draw();return}if(!P||P.dead||!map.length){if(!loadRun())newRun()}else{state='PLAY';showOv();ui();draw();if(P.pending>0)openBoon()}};
+$('b-new').onclick=showPrep;
+$('b-lo').onclick=()=>{renderLo();showOv('ov-lo')};
+$('b-fg').onclick=()=>{renderFg();showOv('ov-fg')};
+$('b-speed').onclick=showSpeed;$('b-how').onclick=showHow;
+$('b-again').onclick=showPrep;
+$('b-lo2').onclick=()=>{renderLo();showOv('ov-lo')};
+$('b-fg2').onclick=()=>{renderFg();showOv('ov-fg')};
+$('b-menu').onclick=openMenu;
+$('b-cancel').onclick=cancelT;
+$('pot-row').onclick=()=>quaff();
+$('pot-row').onmousemove=e=>{if(e.target.id==='pots'||e.target.parentElement&&e.target.parentElement.id==='pots'&&e.target.tagName==='SPAN')return;tip(e,'Potions','Hover a potion icon to see what it does. <b>H</b> drinks a health potion, <b>J</b> a special one. Each takes one turn. Walk over potions on the floor to pick them up.')};$('pot-row').onmouseleave=hideTip;
+
+// ---------- input ----------
+const DIRS={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{
+ const n=parseInt(e.key);
+ if(state==='CHOICE'){if(n>=1&&n<=boonOpts.length){e.preventDefault();pickBoon(boonOpts[n-1])}return}
+ if(state==='TARGET'){
+  if(DIRS[e.key]){e.preventDefault();moveT(...DIRS[e.key])}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();cast(active)}
+  else if(e.key==='Escape'){e.preventDefault();cancelT()}
+  else if(n>=1&&n<=loadout.length){e.preventDefault();selectSpell(loadout[n-1])}
+  return;
+ }
+ if(state==='WAIT'&&DIRS[e.key]){e.preventDefault();move(...DIRS[e.key]);return}
+ if(state==='DOWNED'){if(e.key==='Tab'||e.key==='ArrowRight'||e.key==='d'||e.key==='D'){e.preventDefault();cycleSpec(1)}else if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){e.preventDefault();cycleSpec(-1)}return}
+ if(state!=='PLAY')return;
+ if(n>=1&&n<=loadout.length){e.preventDefault();selectSpell(loadout[n-1])}
+ else if(e.key==='h'||e.key==='H'){e.preventDefault();quaff()}
+ else if(e.key==='j'||e.key==='J'){e.preventDefault();quaff(1)}
+ else if(e.key==='g'||e.key==='G'){e.preventDefault();guard()}
+ else if(DIRS[e.key]){e.preventDefault();move(...DIRS[e.key])}
+ else if(e.key==='r'||e.key==='R'){e.preventDefault();if(!reviveTick())log('Nobody to revive here. Stand on a fallen ally first.','#d8a24a')}
+ else if(e.key==='.'||e.key===' '){e.preventDefault();if(!reviveTick())endTurn()}
+});
+function tileAt(e){const r=cv.getBoundingClientRect();
+ return{x:Math.floor((e.clientX-r.left)*(cv.width/r.width)/T)+cam.x,y:Math.floor((e.clientY-r.top)*(cv.height/r.height)/T)+cam.y}}
+cv.addEventListener('mousemove',e=>{
+ const t=tileAt(e);
+ if(state==='TARGET'){if(t.x>=0&&t.x<COLS&&t.y>=0&&t.y<ROWS){tx=t.x;ty=t.y;draw()}return}
+ if(state!=='PLAY'||!P){hideTip();return}
+ const en=enemies.find(o=>!o.dead&&o.x===t.x&&o.y===t.y&&vis(o.x,o.y));
+ if(en){tip(e,en.name,`HP ${en.hp}/${en.maxHp}, ATK ${en.atk}, DEF ${en.def}${en.frozen?' (frozen)':''}${en.awake?'':' (asleep)'}<br>${en.desc}`);return}
+ const it=items.find(o=>o.x===t.x&&o.y===t.y&&seen[o.y]&&seen[o.y][o.x]&&(o.type!=='trap'||o.found));
+ if(it){tip(e,it.name,it.type==='gold'?`${Math.round(it.val*goldMul())} gold.`:it.desc);return}
+ hideTip();
+});
+cv.addEventListener('mouseleave',hideTip);
+cv.addEventListener('click',e=>{
+ if(state!=='TARGET')return;
+ const t=tileAt(e);if(t.x<0||t.x>=COLS||t.y<0||t.y>=ROWS)return;
+ if(t.x===tx&&t.y===ty)cast(active);else{tx=t.x;ty=t.y;draw()} // touch: tap once to aim, again to cast
+});
+const pad=(id,dx,dy)=>$(id).onclick=()=>state==='DOWNED'?(dx&&cycleSpec(dx)):state==='TARGET'?moveT(dx,dy):move(dx,dy);
+$('b-spec').onclick=()=>cycleSpec(1);
+pad('p-u',0,-1);pad('p-d',0,1);pad('p-l',-1,0);pad('p-r',1,0);
+$('p-w').onclick=()=>{if(state==='TARGET')cast(active);else if(state==='PLAY'){if(!reviveTick())endTurn()}};
+
+let askCb=null;
+function ask(t,cb){$('ask-t').textContent=t;askCb=cb;$('ov-ask').classList.remove('hide')}
+$('ask-y').onclick=()=>{$('ov-ask').classList.add('hide');const c=askCb;askCb=null;c&&c()};
+$('ask-n').onclick=()=>{$('ov-ask').classList.add('hide');askCb=null};
+function showPrep(){
+ $('pp-run').textContent=ld('hd-run3')?'Starting a new descent abandons your saved run.':'';
+ const sp=meta.loadout.map(k=>SP[k].g+' '+SP[k].name).join(', ')||'none equipped';
+ $('pp-sum').innerHTML=`<div class="facts"><span>Skin</span><b>${SKINS[meta.skin].g} ${SKINS[meta.skin].name}</b><span>Spells</span><b>${sp} (${meta.loadout.length}/${slots()})</b><span>Bank</span><b>${meta.bank} gold</b><span>Deepest</span><b>Floor ${meta.best}</b></div><div class="dim sm">Every descent rolls a random modifier and floor themes.</div>`;
+ showOv('ov-prep');
+}
+$('pp-lo').onclick=()=>{fromPrep=true;renderLo();showOv('ov-lo')};
+$('pp-sk').onclick=()=>{fromPrep=true;renderSk();showOv('ov-skin')};
+$('pp-fg').onclick=()=>{fromPrep=true;renderFg();showOv('ov-fg')};
+$('pp-go').onclick=()=>{fromPrep=false;newRun()};
+function renderSw(){
+ const a=$('sw-slots'),o=$('sw-own');a.innerHTML='';o.innerHTML='';
+ $('sw-sub').textContent=swSel!==null?'Now pick a learned spell for that slot. The replaced spell loses its charges and shards.':`Tap an equipped spell to replace or remove it. Free slots: ${slots()-loadout.length}. Swapping is free but drops the old spell's charge.`;
+ loadout.forEach((k,i)=>{const d=SP[k],c=document.createElement('div');c.className='card'+(swSel===i?' on':'');
+  c.innerHTML=`<span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:17px">x${spells[k].c}, ${spells[k].f}/${d.need} shards</span></div>`;
+  c.onclick=()=>{swSel=swSel===i?null:i;renderSw()};a.appendChild(c)});
+ if(swSel!==null){const c=document.createElement('div');c.className='card';c.innerHTML='<span class="gl">✖</span><div>Remove this spell</div>';c.onclick=()=>doSwap(swSel,null);a.appendChild(c)}
+ meta.owned.filter(k=>SP[k]&&!loadout.includes(k)).forEach(k=>{const d=SP[k],c=document.createElement('div');c.className='card';
+  c.innerHTML=`<span class="gl">${d.g}</span><div>${d.name}<br><span class="dim" style="font-size:17px">${swSel!==null?'Replace selected':loadout.length<slots()?'Tap to equip':'Select a slot first'}</span></div>`;
+  c.onclick=()=>{if(swSel!==null)doSwap(swSel,k);else if(loadout.length<slots())doSwap(null,k)};o.appendChild(c)});
+}
+function doSwap(i,nk){
+ if(i!==null){const old=loadout[i];spells[old]={f:0,c:0};log(`${SP[old].name} unequipped. Its charge is lost.`,'#c0503f');if(nk)loadout[i]=nk;else loadout.splice(i,1)}
+ else loadout.push(nk);
+ if(nk)log(`Equipped ${SP[nk].name}.`,SP[nk].col);
+ meta.loadout=loadout.slice();swSel=null;saveMeta();saveRun();ui();renderSw();
+}
+$('b-swap').onclick=()=>{if(state!=='PLAY'||!P||P.dead)return;state='SWAP';swSel=null;renderSw();showOv('ov-swap')};
+$('sw-back').onclick=()=>{state='PLAY';showOv();ui();draw()};
+function buildLegend(){$('lg-mons').innerHTML=Object.values(MON(1)).map(v=>`<span>${v.g} ${v.name.replace('Elder ','')}</span>`).join('')}
+setInterval(()=>{if(!running&&(state==='PLAY'||state==='DOWNED')&&P&&!document.hidden)draw()},66);
+let modeNext='',stQ=[],stI=0,stDone=null,LB=null,UID=null;const SPEED_FLOORS=10;
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const PT={
+ swift:{name:'Swift Potion',g:'💨',d:'enemies act every second action for 5 actions.',fn:()=>{P.haste=5}},
+ might:{name:'Might Potion',g:'💪',d:'+4 ATK for 40 turns.',fn:()=>{P.buffT=40;recalc()}},
+ iron:{name:'Ironskin Potion',g:'🧱',d:'a shield that absorbs damage.',fn:()=>{P.shield=Math.max(P.shield||0,10+floor*2)}},
+ clarity:{name:'Clarity Potion',g:'💠',d:'+1 charge on a random equipped spell.',fn:()=>{const k=loadout.filter(x=>spells[x].c<MAXC);if(k.length)spells[k[rnd(k.length)]].c++}},
+ regen:{name:'Regeneration Draught',g:'🌿',d:'heal a little every turn for 10 turns.',fn:()=>{P.regen=10}},
+ owl:{name:'Owl Eye Potion',g:'🧿',d:'+3 sight radius for 30 turns.',fn:()=>{if(!(P.sightT>0))VR+=3;P.sightT=30;updateSeen()}},
+ frost:{name:'Frost Flask',g:'❄️',d:'freezes every enemy within 3 tiles for 3 turns.',fn:()=>{enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=3){e.awake=1;freeze(e,3);fl(e.x,e.y,'frozen','#bfe4f4')}});addFx([{x:P.x,y:P.y}],'#6fb3d0')}},
+ ember:{name:'Ember Flask',g:'🔥',d:'burns every enemy within 2 tiles (fire combos apply).',fn:()=>{curEl='fire';const dm=6+floor*2;enemies.forEach(e=>{if(!e.dead&&dist(e,P)<=2)dmgEnemy(e,dm,'The flames hit')});curEl=null;addFx([{x:P.x,y:P.y}],'#e8602a')}},
+ fortune:{name:'Fortune Elixir',g:'🍀',d:'+50% gold found for 40 turns.',fn:()=>{P.luckT=40}}
+};
+function mkPotion(x,y){const h=8+floor*2,r=Math.random();
+ if(r<.5)return{x,y,type:'potion',name:'Health Potion',g:'🧪',col:'#c0503f',val:h,desc:`Restores up to ${h} HP. Goes in your pack (H).`};
+ if(r<.65&&floor>=3){const v=Math.round(h*1.7);return{x,y,type:'potion',name:'Greater Health Potion',g:'⚗️',col:'#c0503f',val:v,desc:`Restores up to ${v} HP. Goes in your pack (H).`}}
+ const ks=Object.keys(PT),k=ks[rnd(ks.length)],t=PT[k];return{x,y,type:'potion',name:t.name,g:t.g,col:'#7fa0d0',val:0,pt:k,desc:`Effect: ${t.d} Goes in your pack (H).`}}
+const CH={
+0:[{a:'🕳️',t:'The Hollow',x:'Beneath the old city lies a pit with no bottom. Those who go in come back changed, or not at all.'},{a:'🕯️',t:'Your Light',x:'You carry a lantern. You only see what it lights, but the map remembers where you have been. Find the <b>🪜 stairs</b> on every floor to go deeper.'}],
+1:[{a:'⚔️',t:'Steel',x:'<b>Move:</b> arrow keys or WASD (phones: the arrow pad). <b>Attack:</b> walk into an enemy. <b>Wait:</b> Space. <b>Guard:</b> G halves damage and counters.'},{a:'🧪',t:'Healing',x:'Press <b>H</b> to drink a health potion and <b>J</b> for a special potion. Potions come in many kinds. Resting does not heal, walking slowly does. Gold is banked instantly.'}],
+2:[{a:'👺',t:'Things in the Dark',x:'Enemies <b>sleep</b> until you are within 5 tiles. Bats move twice, archers shoot along rows and columns, and ❗ means a heavy blow is coming: <b>step away</b> or Guard.'},{a:'😈',t:'Casters',x:'Some monsters cast spells. A <b>spell icon</b> over their head means it lands next turn. Kill them, freeze them, or break away.'},{a:'⬆️',t:'Growing Stronger',x:'Every level-up lets you pick one of three <b>boons</b> for this descent.'}],
+3:[{a:'🧊',t:'Spells',x:'Reach a spell\'s floor, then buy it in <b>Menu > Spells</b>. Shards charge it; press its number key to cast. Mix elements for <b>combos</b>: fire on frozen or poisoned enemies hits hard.'},{a:'♻️',t:'Rebirth',x:'From floor 10 you can be <b>reborn</b>: keep your deepest floor and some Forge levels, gain echoes, and unlock skins and rare spells.'},{a:'🌌',t:'The Descent Continues',x:'That is all I can teach you. The Hollow is yours. Go as deep as you dare.'}]
+,4:[{a:'🔥',t:'The Ember Road',x:'The air grows warm. Miners carved these halls long ago, and something carved them back. A <b>gold ring</b> marks an Elite: tougher, but richer drops.'}],
+5:[{a:'🧴',t:'Strange Brews',x:'Not every flask heals. <b>Swift</b>, <b>Might</b>, <b>Ironskin</b>, <b>Clarity</b>, <b>Regeneration</b>, <b>Owl Eye</b>, <b>Frost</b>, <b>Ember</b> and <b>Fortune</b> can turn a fight. <b>H</b> drinks healing, <b>J</b> drinks a special.'},{a:'🎮',t:'Other Paths',x:'<b>Hard Mode</b> (on New Descent) toughens foes but pays <b>double gold and XP</b>. <b>Speedrun</b> races to floor 10 for the leaderboard. <b>Party</b> lets up to 3 friends descend together with voice chat.'}],
+6:[{a:'🐉',t:'Wyrm of the Deep',x:'An Elder Dragon waits on every third floor. It winds up its heavy blows: <b>step away</b> or <b>Guard</b>, and strike while it recovers.'}],
+8:[{a:'🕯️',t:'Whispers',x:'Your lantern gutters. The voices below know your name. Whatever sleeps at the bottom has been waiting for a descender like you.'}],
+10:[{a:'👁️',t:'The Heart of the Hollow',x:'At the bottom you find not a monster but a mirror: the Hollow is a hunger that feeds on those who stop descending. You have proven you can stand against it. The pit has no bottom, so go deeper, <b>be reborn</b>, and grow stronger.'}]
+};
+function showHow(){meta.seenHow=true;saveMeta();const b=$('how-body');
+ if(!b.children.length)Object.keys(CH).map(Number).sort((x,y)=>x-y).forEach(k=>CH[k].forEach(c=>{const d=document.createElement('div');d.className='rb';d.style.display='flex';d.style.gap='12px';d.style.alignItems='flex-start';
+  d.innerHTML=`<div style="font-size:40px;line-height:1;width:48px;text-align:center;flex:none">${c.a}</div><div><div style="color:var(--amber);font-size:24px">${c.t}</div><div class="ld" style="font-size:20px;line-height:1.3">${c.x}</div></div>`;b.appendChild(d)}));
+ showOv('ov-how')}
+const LB_URL=''; // optional: your own endpoint (GET returns [{name,floor,ms,done}], POST adds one) for a shared board outside claude.ai
+let LBMODE='local';
+(async()=>{try{if(window.claude){const db=await claude.use('db'),us=await claude.use('user');if(db&&us){LB=db;UID=await us.id();LBMODE='global'}}}catch(e){}if(LBMODE==='local'&&LB_URL)LBMODE='url'})();
+const better=(a,o)=>!o||a.floor>o.floor||(a.floor===o.floor&&a.ms<o.ms);
+const rank=rows=>rows.sort((a,c)=>c.floor-a.floor||a.ms-c.ms);
+async function submitScore(done){
+ const rec={name:meta.name||'Anon',floor:done?SPEED_FLOORS:floor,ms:Math.round(run.el||0),done:!!done,at:Date.now()};
+ try{const rows=ld('hd-lb')||[],i=rows.findIndex(r=>r.name===rec.name);if(i<0)rows.push(rec);else if(better(rec,rows[i]))rows[i]=rec;sv('hd-lb',rank(rows).slice(0,50))}catch(e){}
+ try{
+  if(LBMODE==='global'){const ref=LB.collection('lb').doc(UID);let old=null;try{const sn=await ref.get();if(sn.exists)old=sn.data()}catch(e){}if(better(rec,old))await ref.set(rec)}
+  else if(LBMODE==='url'){await fetch(LB_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})}
+ }catch(e){}
+}
+function finishSpeed(){P.dead=true;state='OVER';try{localStorage.removeItem('hd-run3')}catch(e){}
+ submitScore(true);document.querySelector('#ov-over h2').textContent='Speedrun Complete!';$('o-stats').textContent=`Floor ${SPEED_FLOORS} reached in ${fmt(run.el||0)}`;$('o-best').textContent=LBMODE==='local'?'Saved to the local leaderboard.':'Score sent to the global leaderboard.';showOv('ov-over')}
+async function renderLB(){
+ const b=$('sp-lb');b.textContent='Loading...';let rows=[],note='';
+ try{
+  if(LBMODE==='global'){const sn=await LB.collection('lb').orderBy('floor','desc').limit(100).get();rows=sn.docs.map(d=>d.data())}
+  else if(LBMODE==='url'){rows=await (await fetch(LB_URL)).json()}
+  else{rows=ld('hd-lb')||[]}
+ }catch(e){b.textContent='Could not load the leaderboard.';return}
+ rows=rank(rows).slice(0,15);b.innerHTML='';
+ if(note){const n=document.createElement('div');n.className='dim';n.style.fontSize='16px';n.textContent=note;b.appendChild(n)}
+ if(!rows.length){const n=document.createElement('div');n.textContent='No runs yet. Be the first.';b.appendChild(n);return}
+ rows.forEach((r,i)=>{const d=document.createElement('div');d.className='row';const x=document.createElement('span'),c=document.createElement('span');x.textContent=`${i+1}. ${r.name}`;c.textContent=`${r.done?'CLEARED':'Floor '+r.floor} ${fmt(r.ms)}`;d.append(x,c);b.appendChild(d)})}
+function showSpeed(){$('sp-name').value=meta.name||'';showOv('ov-speed');renderLB()}
+$('sp-go').onclick=()=>{const go=()=>{meta.name=($('sp-name').value.trim()||'Anon').slice(0,14);saveMeta();modeNext='speed';newRun()};if(ld('hd-run3'))ask('Starting a speedrun abandons your saved run. Continue?',go);else go()};
+let _lt=performance.now();
+setInterval(()=>{const n=performance.now(),dt=Math.min(1000,n-_lt);_lt=n;if(run.mode==='speed'&&P&&!P.dead&&['PLAY','TARGET','CHOICE'].includes(state)){run.el=(run.el||0)+dt;$('tmr').textContent=fmt(run.el)}},200);
+
+// ---------- party mode: PeerJS. Host relays game events; voice is a direct peer-to-peer mesh limited to party members ----------
+const PMAX=3,PPFX='hollowdescent-',RELAY=['pos','take','kill','ready','hit','es','rev'];
+const pmx=()=>run&&run.mode==='party'?Math.max(0,(run.pn||1)-1):0;
+const mulb=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const genCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
+let party=null;
+const partyN=()=>party?Object.keys(party.members).length:1;
+const pname=()=>(meta.name||'Hero').slice(0,14);
+const pmsg=t=>{const m=$('pt-msg');if(m)m.textContent=t||''};
+function pdata(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
+function pnet(m){if(!party)return;m.from=party.myId;
+ if(party.role==='host')Object.values(party.conns).forEach(c=>pdata(c,m));else pdata(party.conns[party.hostId],m)}
+function silentStream(){try{const ac=new(window.AudioContext||window.webkitAudioContext)();return ac.createMediaStreamDestination().stream}catch(e){return new MediaStream()}}
+async function getMic(){try{return{s:await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}),ok:1}}catch(e){return{s:silentStream(),ok:0}}}
+async function partyOpen(host,code){
+ if(!window.Peer){pmsg('PeerJS could not load. Check your connection and reload the page.');return}
+ meta.name=($('pt-name').value.trim()||'Hero').slice(0,14);saveMeta();
+ leaveParty(true);pmsg(host?'Opening party...':'Joining party...');
+ const mic=await getMic();
+ const p=party={role:host?'host':'guest',code,conns:{},calls:{},members:{},pend:{},audio:{},started:false,joined:false,muted:false,seed:0,n:1,stream:mic.s,micOk:mic.ok,lastPos:'',myId:'',hostId:''};
+ const pr=p.peer=new Peer(host?PPFX+code:undefined);
+ pr.on('open',id=>{if(party!==p)return;p.myId=id;p.members[id]={name:pname(),sk:meta.skin};
+  if(host){p.hostId=id;pmsg(mic.ok?'Party open. Share the code with up to 2 friends.':'Party open. Mic unavailable (blocked or no device): you can listen but not talk.');renderParty()}
+  else{p.hostId=PPFX+code;const c=pr.connect(p.hostId,{reliable:true});p.conns[p.hostId]=c;wire(c);
+   setTimeout(()=>{if(party===p&&!p.joined){pmsg('Could not reach that party. Check the code.');leaveParty(true)}},12000)}});
+ pr.on('connection',c=>{if(party!==p||p.role!=='host'){try{c.close()}catch(e){}return}wire(c)});
+ pr.on('call',call=>{if(party!==p)return;p.pend[call.peer]=call;procPend()});
+ pr.on('error',e=>{if(party!==p)return;
+  if(e.type==='unavailable-id'&&host){leaveParty(true);partyOpen(true,genCode())}
+  else if(e.type==='peer-unavailable'){pmsg('No party found with that code.');leaveParty(true)}
+  else pmsg('Connection problem ('+e.type+').')});
+ renderParty();
+}
+function wire(c){const p=party;
+ c.on('open',()=>{if(party===p&&p.role==='guest')pdata(c,{t:'join',name:pname(),sk:meta.skin})});
+ c.on('data',m=>{if(party===p&&m&&m.t)onMsg(c.peer,m,c)});
+ c.on('close',()=>{if(party===p)lost(c.peer)});
+ c.on('error',()=>{});
+}
+function pcast(){const p=party,list=Object.entries(p.members).map(([id,m])=>({id,name:m.name,sk:m.sk}));
+ Object.values(p.conns).forEach(c=>pdata(c,{t:'roster',hostId:p.hostId,list}));renderParty();voiceLinks();partyHud()}
+function onMsg(from,m,c){
+ const p=party;
+ if(m.t==='join'&&p.role==='host'){
+  if(p.started||Object.keys(p.members).length>=PMAX){pdata(c,{t:'full',why:p.started?'That party already started.':'That party is full (3 players max).'});setTimeout(()=>{try{c.close()}catch(e){}},500);return}
+  p.conns[from]=c;p.members[from]={name:String(m.name||'Hero').slice(0,14),sk:m.sk};pcast();return}
+ if(m.t==='full'){pmsg(m.why);leaveParty(true);return}
+ if(m.t==='roster'&&p.role==='guest'){p.joined=true;p.hostId=m.hostId;const nm={};
+  m.list.forEach(r=>{nm[r.id]=Object.assign(p.members[r.id]||{},{name:String(r.name).slice(0,14),sk:r.sk})});p.members=nm;
+  if(!nm[p.myId])nm[p.myId]={name:pname(),sk:meta.skin};pmsg('');renderParty();voiceLinks();partyHud();checkDowned();return}
+ if(m.t==='start'&&p.role==='guest'){p.seed=m.seed;p.n=m.n;p.started=true;startParty();return}
+ if(m.t==='go'&&p.role==='guest'){goDown(m.n);return}
+ if(m.t==='act'&&p.role==='host'){if(P&&m.f===floor)hostTick();return}
+ if(m.t==='esnap'&&p.role==='guest'){if(!P||run.mode!=='party'||m.f!==floor)return;
+  m.l.forEach(r=>{const e=enemies.find(o=>o.id===r.id);if(e){if(e.dead||e.hp<=0&&false)return;const dead=e.dead;Object.assign(e,r);e.dead=dead;e._k=ESK(e)}else if(r.wander){enemies.push(r)}});
+  if(state==='PLAY'){ui();draw()}return}
+ if((m.t==='eh'||m.t==='ec')&&p.role==='guest'){if(!P||P.dead||run.mode!=='party')return;
+  const e=enemies.find(o=>o.id===m.id);if(!e||e.dead)return;
+  if(m.t==='eh')eHit(e,m.shot,m.mult);else if(ESP[m.k])castE(e,ESP[m.k]);
+  if(!P.dead){ui();draw()}return}
+ if(!RELAY.includes(m.t))return;
+ if(!m.from)m.from=from;
+ const mem=p.members[m.from];
+ if(m.t==='pos'&&mem){const arr=mem.f!==m.f&&m.f===floor,was=!!mem.dead;Object.assign(mem,{x:m.x,y:m.y,f:m.f,hp:m.hp,mh:m.mh,sk:m.sk,dead:!!m.d});
+  if(m.d&&!was&&P){const w=m.f===floor?dirTxt(mem):'on floor '+m.f;log(`${mem.name} has died, ${w}! Stand on them and press R or Space to revive.`,'#c0503f');toast(`${mem.name} is dead: ${w}`);if(m.f===floor)fl(mem.x,mem.y,'DEAD','#c0503f')}
+  else if(!m.d&&was&&P)log(`${mem.name} is back on their feet.`,'#86a65a');
+  if(state==='DOWNED'){updateCam();updateSeen()}
+  partyHud();if(p.role==='host'&&m.d)partyCheck();if(p.role==='host'&&arr)pSnap();if(state==='DOWNED')checkDowned();if(state==='PLAY'||state==='DOWNED')draw()}
+ else if(m.t==='hit'&&P&&m.f===floor&&run.mode==='party'){const e=enemies.find(o=>o.id===m.id);if(e&&!e.dead){e.hp=Math.max(1,e.hp-m.d);e.awake=1;fl(e.x,e.y,String(m.d),'#9fb8c4');if(state==='PLAY')draw()}}
+ else if(m.t==='es'&&P&&m.f===floor&&run.mode==='party'){m.l.forEach(r=>{const e=enemies.find(o=>o.id===r[0]);if(e&&!e.dead){e.x=r[1];e.y=r[2];e.frozen=r[3];e.poison=r[4];e.pdmg=r[5];e.awake=r[6];e._k=ESK(e)}});if(p.role==='host'&&state==='PLAY')draw()}
+ else if(m.t==='rev'){if(m.to===p.myId)reviveSelf(mem?mem.name:'An ally')}
+ else if(m.t==='ready'&&mem){mem.ready=!!m.r;partyHud();if(p.role==='host')partyCheck()}
+ else if(m.t==='take'&&P&&m.f===floor&&run.mode==='party'){items=items.filter(i=>i.id!==m.id);if(state==='PLAY')draw()}
+ else if(m.t==='kill'&&P&&m.f===floor&&run.mode==='party'){
+  const e=enemies.find(o=>o.id===m.id);
+  if(e&&!e.dead){e.dead=true;e.hp=0;e.g='💀';e.casting=null;log(`${mem?mem.name:'An ally'} slays the ${e.name}.`,'#86a65a');
+   if(P.dead){}else if(!e.wander){fKills++;gainXp(Math.max(3,Math.round((e.maxHp>>1)*.75)));const sg=addGold(Math.round(((4+floor*4+2)*(e.elite?2:1)+(e.boss?40+floor*10:0))*.5));log(`Shared loot: +${sg} gold.`,'#d8a24a')}if(state==='PLAY'){draw();if(P.pending>0)openBoon()}ui()}}
+ if(p.role==='host'&&m.from)Object.entries(p.conns).forEach(([id,cc])=>{if(id!==m.from)pdata(cc,m)});
+}
+const ESK=e=>[e.x,e.y,e.frozen,e.poison,e.pdmg,e.awake?1:0].join();
+function pSendDelta(){const l=[];enemies.forEach(e=>{if(e.dead||e.id==null)return;const k=ESK(e);if(e._k!==k){e._k=k;l.push([e.id,e.x,e.y,e.frozen,e.poison,e.pdmg,e.awake?1:0])}});
+ if(l.length)pnet({t:'es',f:floor,l})}
+function pSnap(){if(!pOn()||party.role!=='host')return;
+ const l=enemies.filter(e=>!e.dead&&e.id!=null).map(e=>{const o=Object.assign({},e);delete o._k;return o});
+ pnet({t:'esnap',f:floor,l});enemies.forEach(e=>{e._k=ESK(e)})}
+function hostTick(){if(!P||!pOn()||party.role!=='host'||P.dead&&!targets().length)return;enemyTurn();pSnap();if(state==='PLAY'){ui();draw()}}
+const partyAlive=()=>party?Object.values(party.members).filter(m=>!m.dead).length:1;
+function partyEnded(why){const live=!!(run&&run.mode==='party'&&P&&(!P.dead||state==='DOWNED'));leaveParty(true);pmsg(why);
+ if(!live)return;
+ P.dead=true;state='OVER';$('tbar').classList.add('hide');
+ document.querySelector('#ov-over h2').textContent='The party has ended';
+ $('o-stats').innerHTML=`${esc(why)}<br>Floor ${floor} &middot; ${kills} kills &middot; ${runGold} gold earned this run`;
+ $('o-best').textContent=`Gold you earned is kept. Deepest floor ever: ${meta.best}. Bank: ${meta.bank} gold.`;
+ showOv('ov-over');partyHud()}
+function lost(id){const p=party;if(!p)return;
+ if(p.role==='guest'){if(id===p.hostId){if(p.started)partyEnded('The host left, so the descent is over.');else{leaveParty(true);pmsg('The host left the party.')}}return}
+ const m=p.members[id];delete p.members[id];delete p.conns[id];dropVoice(id);
+ if(m&&p.started)log(`${m.name} left the party.`,'#c0503f');
+ if(p.started&&partyN()<2){partyEnded('Your party disbanded, so the descent is over.');return}
+ checkDowned();pcast();partyCheck();
+}
+// voice: lower peer id calls higher; calls are only answered for current party members
+function attachCall(c){const p=party;p.calls[c.peer]=c;c.on('stream',s=>playRemote(c.peer,s));c.on('close',()=>{if(party===p)dropVoice(c.peer)});c.on('error',()=>{})}
+function voiceLinks(){const p=party;if(!p||!p.peer||!p.myId)return;
+ Object.keys(p.members).forEach(id=>{if(id===p.myId||p.calls[id]||p.myId>id)return;try{const c=p.peer.call(id,p.stream);if(c)attachCall(c)}catch(e){}});procPend()}
+function procPend(){const p=party;if(!p)return;
+ Object.keys(p.pend).forEach(id=>{if(p.members[id]){const c=p.pend[id];delete p.pend[id];try{c.answer(p.stream)}catch(e){}attachCall(c)}})}
+function playRemote(id,s){const p=party;if(!p||!p.members[id])return;let a=p.audio[id];
+ if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;document.body.appendChild(a);p.audio[id]=a}
+ a.srcObject=s;const pl=a.play();if(pl&&pl.catch)pl.catch(()=>{})}
+function dropVoice(id){const p=party;if(!p)return;const a=p.audio[id];if(a){try{a.srcObject=null;a.remove()}catch(e){}delete p.audio[id]}
+ const c=p.calls[id];if(c){try{c.close()}catch(e){}delete p.calls[id]}}
+function toggleMic(){const p=party;if(!p)return;p.muted=!p.muted;p.stream.getAudioTracks().forEach(t=>{t.enabled=!p.muted});partyHud();renderParty()}
+const micTxt=()=>!party?'':!party.micOk?'🎧 Listen only':party.muted?'🔇 Muted (tap to talk)':'🎤 Mic on (tap to mute)';
+function leaveParty(quiet){const p=party;if(!p)return;party=null;
+ Object.values(p.audio).forEach(a=>{try{a.srcObject=null;a.remove()}catch(e){}});
+ Object.values(p.calls).forEach(c=>{try{c.close()}catch(e){}});
+ Object.values(p.conns).forEach(c=>{try{c.close()}catch(e){}});
+ try{p.peer.destroy()}catch(e){}
+ try{p.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+ if(run&&run.mode==='party'){run.mode='solo';if(!quiet&&P&&!P.dead)log('You left the party.','#c0503f')}
+ if(state==='WAIT'){state='PLAY';$('tbar').classList.add('hide')}
+ partyHud();renderParty();if(P&&map.length)draw();
+}
+function hostStart(){const p=party;if(!p||p.role!=='host'||p.started)return;
+ const n=partyN();if(n<2){pmsg('Wait for at least one friend to join first.');return}
+ p.seed=1+rnd(1e9);p.n=n;p.started=true;Object.values(p.conns).forEach(c=>pdata(c,{t:'start',seed:p.seed,n}));startParty()}
+function startParty(){Object.values(party.members).forEach(m=>{m.ready=false;m.dead=false});modeNext='party';newRun()}
+function pSendPos(){const p=party;if(!p||!p.started||!P||!p.myId)return;
+ const m={t:'pos',x:P.x,y:P.y,f:floor,hp:P.hp,mh:P.maxHp,sk:meta.skin,d:P.dead?1:0};const k=JSON.stringify(m);
+ const me=p.members[p.myId];if(me)Object.assign(me,{x:P.x,y:P.y,f:floor,hp:P.hp,mh:P.maxHp,dead:!!P.dead});
+ if(k!==p.lastPos){p.lastPos=k;pnet(m)}}
+function partyCheck(){const p=party;if(!p||p.role!=='host'||!p.started)return;
+ const alive=Object.values(p.members).filter(m=>!m.dead);if(!alive.length||!alive.every(m=>m.ready))return;
+ const n=alive.length;pcastGo(n)}
+function pcastGo(n){Object.values(party.conns).forEach(c=>pdata(c,{t:'go',n}));goDown(n)}
+function goWait(){const p=party,me=p.members[p.myId];if(me)me.ready=true;pnet({t:'ready',r:1});state='WAIT';
+ $('tname').textContent='Waiting for your party at the stairs. Move to cancel.';$('tbar').classList.remove('hide');
+ log('Waiting for your party at the stairs...','#6aa0b8');partyHud();ui();draw();partyCheck()}
+function cancelWait(){if(state!=='WAIT')return;const p=party;if(p){const me=p.members[p.myId];if(me)me.ready=false;pnet({t:'ready',r:0})}
+ state='PLAY';$('tbar').classList.add('hide');partyHud();ui();draw()}
+function goDown(n){const p=party;if(!p||!P||run.mode!=='party'||state==='OVER')return;if(state==='CHOICE'||state==='MENU'||state==='SWAP'||state==='TARGET'){if(state==='TARGET')active=null;state='PLAY';showOv()}
+ Object.values(p.members).forEach(m=>{m.ready=false});run.pn=n;if(!P.dead){state='PLAY';$('tbar').classList.add('hide')}doDescend()}
+function partyHud(){const pn=$('party-pn');if(!pn)return;const p=party;pn.classList.toggle('hide',!(p&&p.started));if(!p||!p.started||!P)return;
+ $('party-list').innerHTML=Object.entries(p.members).map(([id,m])=>{const me=id===p.myId,f=me?floor:(m.f||1),hp=me?P.hp:m.hp,mh=me?P.maxHp:m.mh,dead=me?P.dead:m.dead,sk=SKINS[m.sk]||SKINS.wizard;
+  return`<div class="row"><span>${dead?'💀':m.ready?'⏳':sk.g} ${esc(m.name)}${me?' (you)':''}</span><span>F${f} ${dead?'down':(hp!=null?hp+'/'+mh:'...')}</span></div>`}).join('');
+ $('b-mic').textContent=micTxt()}
+function renderParty(){const p=party,lob=$('pt-lobby');if(!lob)return;
+ $('pt-menu').classList.toggle('hide',!!p);lob.classList.toggle('hide',!p);if(!p)return;
+ $('pt-show').textContent=p.code;
+ $('pt-list').innerHTML=Object.entries(p.members).map(([id,m])=>`<div class="row"><span>${(SKINS[m.sk]||SKINS.wizard).g} ${esc(m.name)}${id===p.myId?' (you)':''}</span><span class="dim">${id===p.hostId?'host':'member'}</span></div>`).join('')||'<div class="dim">Connecting...</div>';
+ const n=Math.max(1,partyN()),x=n-1;
+ $('pt-diff').textContent=`Party of ${n}: enemies +${pct(PB.hp)*x}% HP, +${pct(PB.atk)*x}% ATK, +${pct(PB.cnt)*x}% more of them. Gold +${pct(PB.gold)*x}%.`;
+ $('pt-mic').textContent=micTxt();
+ const st=$('pt-start');st.classList.toggle('hide',p.role!=='host'||p.started);st.disabled=n<2;st.textContent=n<2?'Waiting for friends...':'Start Descent ('+n+' players)';
+ if(p.role==='guest'&&!p.started&&p.joined)pmsg('Waiting for the host to start...');
+ if(p.started)pmsg('Party descent in progress.');
+}
+$('b-party').onclick=()=>{$('pt-name').value=meta.name||'';renderParty();showOv('ov-party')};
+$('pt-host').onclick=()=>partyOpen(true,genCode());
+$('pt-join').onclick=()=>{const c=$('pt-code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){pmsg('Enter the 4-character party code.');return}partyOpen(false,c)};
+$('pt-start').onclick=hostStart;
+$('pt-mic').onclick=toggleMic;$('b-mic').onclick=toggleMic;
+$('pt-leave').onclick=()=>{if(party&&party.started&&run&&run.mode==='party'&&P&&(!P.dead||state==='DOWNED'))partyEnded('You left the party, so your descent is over.');else{leaveParty();pmsg('You left the party.')}};
+addEventListener('resize',()=>{fit();draw()});
+$('gd').textContent=meta.bank;applySkin();fit();buildLegend();openMenu();if(!meta.seenHow)showHow();
+if(document.fonts)document.fonts.ready.then(()=>{fit();draw()});
+</script>
+</body>
+</html>
