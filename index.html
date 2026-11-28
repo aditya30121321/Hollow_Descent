@@ -1234,7 +1234,7 @@ async function renderLB(){
  try{
   if(LBMODE==='global'){const sn=await LB.collection('lb').orderBy('floor','desc').limit(100).get();rows=sn.docs.map(d=>d.data())}
   else if(LBMODE==='url'){rows=await (await fetch(LB_URL)).json()}
-  else{rows=ld('hd-lb')||[];note='Local board (this device only). The global board needs the claude.ai hosted page or a LB_URL endpoint.'}
+  else{rows=ld('hd-lb')||[]}
  }catch(e){b.textContent='Could not load the leaderboard.';return}
  rows=rank(rows).slice(0,15);b.innerHTML='';
  if(note){const n=document.createElement('div');n.className='dim';n.style.fontSize='16px';n.textContent=note;b.appendChild(n)}
